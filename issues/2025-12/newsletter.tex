@@ -1,0 +1,8 @@
+% A4 newsletter.  Compile from this folder:  pdflatex newsletter.tex (twice)
+\makeatletter\def\input@path{{../}{../../}}\makeatother   % finds hepp-newsletter.sty
+\documentclass{article}
+\usepackage[print]{hepp-newsletter}
+\graphicspath{{img/}}
+\begin{document}
+\input{issue}
+\end{document}

@@ -1,0 +1,875 @@
+% =====================================================================
+%  hepp-newsletter.sty  --  IOP HEPP Group newsletter
+%  One set of article files, two outputs:
+%    \usepackage[print]{hepp-newsletter}      A4 newsletter
+%    \usepackage[carousel]{hepp-newsletter}   Instagram carousels (3:4)
+%  Default style: add block | frame | minimal | filled to the options;
+%  each article can choose its own with style=...
+%  Compile with pdflatex, twice.
+% =====================================================================
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{hepp-newsletter}[2026/11/30 HEPP newsletter]
+
+\newif\ifhepp@carousel
+\def\hepp@defaultstyle{block}
+\DeclareOption{print}{\hepp@carouselfalse}
+\DeclareOption{carousel}{\hepp@carouseltrue}
+\DeclareOption{block}{\def\hepp@defaultstyle{block}}
+\DeclareOption{frame}{\def\hepp@defaultstyle{frame}}
+\DeclareOption{minimal}{\def\hepp@defaultstyle{minimal}}
+\DeclareOption{filled}{\def\hepp@defaultstyle{filled}}
+\ExecuteOptions{print}
+\ProcessOptions\relax
+
+\RequirePackage[T1]{fontenc}
+\RequirePackage{lmodern}                 % maths fonts
+\RequirePackage[default]{sourcesanspro}
+\RequirePackage{microtype}
+\RequirePackage{xcolor}
+\RequirePackage{graphicx}
+\RequirePackage{ragged2e}
+\RequirePackage{refcount}
+\RequirePackage{fancyhdr}
+\RequirePackage{tikz}
+\RequirePackage{eso-pic}
+
+% ---------------------------------------------------------------------
+%  Colours.  IOP palette RGB values from the swatch page of the group's
+%  Canva files; red and text colour sampled from the same files.
+% ---------------------------------------------------------------------
+\definecolor{iopdarkblue}{RGB}{35,41,150}
+\definecolor{iopcerise}  {RGB}{153,0,153}
+\definecolor{iopteal}    {RGB}{0,153,153}
+\definecolor{iopskyblue} {RGB}{0,153,204}
+\definecolor{iopgreen}   {RGB}{153,204,51}
+\definecolor{iopyellow}  {RGB}{255,204,0}
+\definecolor{ioporange}  {RGB}{255,153,0}
+\definecolor{heppred}    {HTML}{E42313}
+\definecolor{heppink}    {HTML}{232220}
+\definecolor{heppgrey}   {HTML}{5C6370}
+\definecolor{hepplight}  {HTML}{E9E6E6}
+
+% Each article gets the next colour in turn (heppart), with a text colour
+% that reads on it (heppartfg).  colour=... overrides it for one article.
+\newcommand\hepp@cyclecolour[1]{%
+  \ifcase#1 iopdarkblue\or iopcerise\or iopteal\or ioporange\or
+    iopskyblue\or iopyellow\or iopgreen\fi}
+\newcommand\hepp@setfg[2]{% {colour}\macro : dark text on light colours
+  \edef\hepp@tmpa{,#1,}%
+  \expandafter\in@\expandafter{\hepp@tmpa}{,iopgreen,iopyellow,ioporange,}%
+  \ifin@\def#2{heppink}\else\def#2{white}\fi}
+\colorlet{heppart}{iopdarkblue}\colorlet{heppartfg}{white}
+\def\hepp@forcedcolour{}
+\newcommand\hepp@pickcolour{%
+  \ifx\hepp@forcedcolour\@empty
+    \@tempcnta=\c@hepp@article \advance\@tempcnta\m@ne
+    \@tempcntb=\@tempcnta \divide\@tempcntb 7 \multiply\@tempcntb 7
+    \advance\@tempcnta-\@tempcntb
+    \edef\hepp@tmpc{\hepp@cyclecolour{\the\@tempcnta}}%
+  \else
+    \let\hepp@tmpc\hepp@forcedcolour
+  \fi
+  \hepp@setfg{\hepp@tmpc}\hepp@tmpfg
+  \xglobal\colorlet{heppart}{\hepp@tmpc}%
+  \xglobal\colorlet{heppartfg}{\hepp@tmpfg}}
+
+% Rounded label, as on the "INTRODUCING" tags:  \hepp@pill{fill}{Text}{text colour}
+\tikzset{hepppill/.style={}}
+\newcommand\hepp@pill[3]{%
+  \tikz[baseline=(p.base)]\node(p)[fill=#1, text=#3, rounded corners=0.55em,
+     inner xsep=0.7em, inner ysep=0.3em, font=\bfseries, hepppill]{\MakeUppercase{#2}};}
+
+% ---------------------------------------------------------------------
+%  Tags: a fixed list, each with its own colour.  Add more in issue.tex
+%  with \DefineTag{Name}{colour}; unknown tags show grey with a warning.
+% ---------------------------------------------------------------------
+\newcommand\DefineTag[2]{%
+  \expandafter\gdef\csname hepp@tag@\detokenize{#1}\endcsname{#2}}
+\DefineTag{Annual conference}{iopdarkblue}
+\DefineTag{Save the date}{iopyellow}
+\DefineTag{Event report}{iopteal}
+\DefineTag{Prizes}{iopyellow}
+\DefineTag{Call for nominations}{ioporange}
+\DefineTag{Funding call}{iopgreen}
+\DefineTag{Committee}{iopcerise}
+\DefineTag{Group news}{iopskyblue}
+\DefineTag{News}{iopskyblue}
+\DefineTag{In memoriam}{heppgrey}
+\DefineTag{History}{iopcerise}
+\DefineTag{Theory}{iopdarkblue}
+\DefineTag{Flavour}{iopcerise}
+\DefineTag{Neutrinos}{iopskyblue}
+\DefineTag{Collider physics}{ioporange}
+\DefineTag{Detectors}{iopteal}
+\DefineTag{Accelerators}{iopgreen}
+\DefineTag{Computing & AI}{iopskyblue}
+\DefineTag{Astroparticle}{iopdarkblue}
+\DefineTag{Cosmology & gravity}{iopcerise}
+\DefineTag{Outreach}{ioporange}
+\DefineTag{Early career}{iopgreen}
+\DefineTag{Policy & funding}{iopyellow}
+\DefineTag{CERN}{iopskyblue}
+
+\def\hepp@tags{}
+\newcommand\hepp@tagfont{\fontsize{13}{22}\selectfont}
+\newcommand\hepp@tagalign{\rightskip=\z@\@plus 1fil\relax}
+\newif\ifhepp@freetags   % profiles: any text, colours rotate
+\newcount\hepp@tagn
+\ExplSyntaxOn
+\cs_new_protected:Npn \hepp_map_tags:n #1 { \clist_map_inline:nn {#1} { \hepp@onetag{##1} } }
+\cs_new_eq:NN \hepp@maptags \hepp_map_tags:n
+\ExplSyntaxOff
+\newcommand\hepp@onetag[1]{%
+  \ifhepp@freetags
+    \@tempcntb=\hepp@tagn \divide\@tempcntb 7 \multiply\@tempcntb 7
+    \@tempcntb=-\@tempcntb \advance\@tempcntb\hepp@tagn
+    \edef\hepp@tc{\hepp@cyclecolour{\the\@tempcntb}}%
+  \else
+    \ifcsname hepp@tag@\detokenize{#1}\endcsname
+      \edef\hepp@tc{\csname hepp@tag@\detokenize{#1}\endcsname}%
+    \else
+      \PackageWarning{hepp-newsletter}{Tag `\detokenize{#1}' is not in the
+        tag list. Check the spelling, or add it with \string\DefineTag}%
+      \def\hepp@tc{heppgrey}%
+    \fi
+  \fi
+  \hepp@setfg{\hepp@tc}\hepp@tf
+  \hepp@pill{\hepp@tc}{\detokenize{#1}}{\hepp@tf}%
+  \hskip 0.35em plus 0.2em\relax
+  \global\advance\hepp@tagn\@ne}
+\newcommand\hepp@showtags{%
+  \ifx\hepp@tags\@empty\else
+    {\hepp@tagfont\hepp@tagalign\global\hepp@tagn=\c@hepp@article
+     \expandafter\hepp@maptags\expandafter{\hepp@tags}\par}%
+    \gdef\hepp@tags{}%
+  \fi}
+
+% ---------------------------------------------------------------------
+%  Issue details (set in issue.tex)
+% ---------------------------------------------------------------------
+\newcommand\hepp@title{HEPP Newsletter}
+\newcommand\hepp@group{IOP High Energy\\Particle Physics Group}
+\def\hepp@date{}
+\def\hepp@weburl{}\def\hepp@weblabel{}\def\hepp@insta{}\def\hepp@follownote{}
+\newcommand\IssueDate[1]{\def\hepp@date{#1}}
+\newcommand\Website[2]{\def\hepp@weburl{#1}\def\hepp@weblabel{#2}}
+\newcommand\Instagram[1]{\def\hepp@insta{#1}}
+\newcommand\FollowNote[1]{\def\hepp@follownote{#1}}
+
+% \hepp@ifblank\macro{if empty}{if not}
+\newcommand\hepp@ifblank[3]{%
+  \if\relax\detokenize\expandafter{#1}\relax #2\else #3\fi}
+% ragged right without hyphenation (titles), keeping any \leftskip
+\newcommand\hepp@nohyph{%
+  \hyphenpenalty=10000\exhyphenpenalty=10000\rightskip=\z@\@plus 1fil\relax}
+
+% ---------------------------------------------------------------------
+%  Article options:
+%  \begin{article}[style=..., author=..., standfirst=..., tags={A, B},
+%     when=..., where=..., link=..., image=file, fulltitle=..., colour=...,
+%     short, a4only]{Title}
+% ---------------------------------------------------------------------
+\newif\ifhepp@short \newif\ifhepp@printonly
+\def\hepp@coverimg{}\newsavebox\hepp@cimgbox
+\pgfkeys{/hepp/article/.cd,
+  style/.code      = {\def\hepp@a@style{#1}},
+  author/.code     = {\def\hepp@a@author{#1}},
+  fulltitle/.code  = {\def\hepp@a@full{#1}},
+  standfirst/.code = {\def\hepp@a@stand{#1}},
+  tags/.code       = {\gdef\hepp@tags{#1}},
+  image/.code      = {\gdef\hepp@coverimg{#1}},
+  colour/.code     = {\gdef\hepp@forcedcolour{#1}},
+  short/.code      = {\hepp@shorttrue},
+  a4only/.code     = {\hepp@printonlytrue},
+  when/.code       = {\def\hepp@a@when{#1}},
+  where/.code      = {\def\hepp@a@where{#1}},
+  link/.code       = {\def\hepp@a@link{#1}}}
+\newcommand\hepp@setkeys[1]{%
+  \let\hepp@a@style\hepp@defaultstyle
+  \def\hepp@a@author{}\def\hepp@a@stand{}\def\hepp@a@full{}%
+  \def\hepp@a@when{}\def\hepp@a@where{}\def\hepp@a@link{}%
+  \hepp@shortfalse\hepp@printonlyfalse\gdef\hepp@forcedcolour{}%
+  \pgfkeys{/hepp/article/.cd,#1}}
+\hepp@setkeys{}
+% "8-10 April 2026 · Edinburgh"
+\newcommand\hepp@eventtext{\hepp@a@when\hepp@ifblank\hepp@a@when{}{%
+  \hepp@ifblank\hepp@a@where{}{\ \textperiodcentered\ }}\hepp@a@where}
+\newif\ifhepp@hasevent
+\newcommand\hepp@checkevent{\hepp@haseventfalse
+  \hepp@ifblank\hepp@a@when{}{\hepp@haseventtrue}%
+  \hepp@ifblank\hepp@a@where{}{\hepp@haseventtrue}}
+
+% ---------------------------------------------------------------------
+%  Committee profiles:
+%  \begin{profile}[photo=..., prefix=Dr, role=..., institution=...,
+%     postnominals=..., tags={free text, ...}]{First}{Last} bio \end{profile}
+% ---------------------------------------------------------------------
+\pgfkeys{/hepp/profile/.cd,
+  photo/.code        = {\def\hepp@p@photo{#1}},
+  prefix/.code       = {\def\hepp@p@prefix{#1}},
+  role/.code         = {\def\hepp@p@role{#1}},
+  institution/.code  = {\def\hepp@p@inst{#1}},
+  postnominals/.code = {\def\hepp@p@post{#1}},
+  tags/.code         = {\gdef\hepp@tags{#1}},
+  colour/.code       = {\gdef\hepp@forcedcolour{#1}}}
+\newcommand\hepp@setprofilekeys[1]{%
+  \def\hepp@p@photo{}\def\hepp@p@prefix{}\def\hepp@p@role{}%
+  \def\hepp@p@inst{}\def\hepp@p@post{}\gdef\hepp@tags{}\gdef\hepp@forcedcolour{}%
+  \pgfkeys{/hepp/profile/.cd,#1}%
+  \hepp@ifblank\hepp@p@inst{}{% institution becomes the first tag
+    \ifx\hepp@tags\@empty\xdef\hepp@tags{\unexpanded\expandafter{\hepp@p@inst}}%
+    \else\xdef\hepp@tags{\unexpanded\expandafter{\hepp@p@inst},%
+      \unexpanded\expandafter{\hepp@tags}}\fi}}
+
+\newcounter{hepp@article}
+\newcommand\hepp@arttitle{}
+
+% ---------------------------------------------------------------------
+%  Content commands (same in both outputs)
+% ---------------------------------------------------------------------
+%   \begin{a4only} ... \end{a4only}             left out of the carousel
+%   \begin{carouselonly} ... \end{carouselonly} left out of the A4 version
+\NewDocumentEnvironment{a4only}{+b}{\ifhepp@carousel\else#1\fi}{}
+\NewDocumentEnvironment{carouselonly}{+b}{\ifhepp@carousel#1\fi}{}
+
+% \subhead{Text}
+\newcommand\subhead[1]{%
+  \par\addvspace{0.8\baselineskip}%
+  {\color{heppred}\bfseries\large\hepp@nohyph #1\par}%
+  \nobreak\vspace{0.2\baselineskip}\@afterheading}
+
+% \begin{infobox}[Title] ... \end{infobox}  -- tinted box, never split
+\NewDocumentEnvironment{infobox}{o +b}{%
+  \par\addvspace{0.8\baselineskip}\noindent
+  \colorbox{hepplight}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{%
+    \vspace{0.4em}\setlength\parindent{0pt}\setlength\parskip{0.4em}%
+    \IfValueT{#1}{{\color{heppred}\bfseries\hepp@nohyph #1\par}}%
+    #2\par\vspace{0.3em}}}%
+  \par\addvspace{0.8\baselineskip}}{}
+
+% A4 image (also what \imageslide gives in the A4 version)
+\newcommand\articleimage[2][]{%
+  \par\addvspace{0.6\baselineskip}\noindent
+  \begin{minipage}{\linewidth}
+    \centering
+    \includegraphics[width=\linewidth,height=\hepp@imgmaxheight,keepaspectratio]{#2}%
+    \if\relax\detokenize{#1}\relax\else
+      \par\vspace{0.3em}{\color{heppgrey}\footnotesize\RaggedRight #1\par}%
+    \fi
+  \end{minipage}\par\addvspace{0.6\baselineskip}}
+
+% \quoteslide[attribution]{quote}: carousel slide of its own; A4 pull quote
+\NewDocumentCommand\quoteslide{O{} m}{%
+  \par\addvspace{0.6\baselineskip}\noindent
+  \begin{minipage}{\linewidth}
+    {\color{heppart}\vrule width 4pt}\hspace{0.8em}%
+    \begin{minipage}{\dimexpr\linewidth-4pt-0.8em\relax}
+      {\color{heppink}\large\bfseries\hepp@nohyph #2\par}%
+      \if\relax\detokenize{#1}\relax\else
+        \vspace{0.3em}{\small\textemdash\ #1\par}\fi
+    \end{minipage}
+  \end{minipage}\par\addvspace{0.6\baselineskip}}
+% \imageslide[caption]{file}: carousel full-slide image; A4 column image
+\NewDocumentCommand\imageslide{O{} m}{\articleimage[#1]{#2}}
+
+% Switches used in carousel mode (declared here so TeX can skip the
+% carousel code cleanly in print mode)
+\newif\ifhepp@closingcol \newif\ifhepp@quotecol
+\newif\ifhepp@landscape \newif\ifhepp@insection
+
+% =====================================================================
+\ifhepp@carousel
+% =====================================================================
+%  CAROUSEL: 6in x 8in slides; 180 dpi -> 1080 x 1440 px
+%    pdftoppm -png -r 180 carousel.pdf slide
+% ---------------------------------------------------------------------
+\RequirePackage[paperwidth=6in, paperheight=8in, hmargin=0.75in,
+                top=0.8in, bottom=1.15in, footskip=0.5in]{geometry}
+\renewcommand\normalsize{\fontsize{18}{25}\selectfont}
+\renewcommand\small{\fontsize{13}{17}\selectfont}
+\renewcommand\large{\fontsize{21}{26}\selectfont}
+\renewcommand\Large{\fontsize{26}{31}\selectfont}
+\AtBeginDocument{\normalsize\color{heppink}\RaggedRight}
+\setlength\parindent{0pt}
+\setlength\parskip{0.7em plus 0.1em}
+\hfuzz=0.5pt \vfuzz=1pt \emergencystretch=2em
+\newcommand\hepp@imgmaxheight{0.5\textheight}
+
+% Slides break between paragraphs; a paragraph is split only if it is
+% longer than a whole slide.  (Every slide looks "good" to TeX thanks to
+% the fil stretch in \topskip, so the cheapest break -- between
+% paragraphs, penalty 0 -- always wins over one inside a paragraph,
+% penalty 5000.  The fill stretch at the bottom keeps text top-aligned.)
+\setlength\topskip{20pt plus 1fil}
+\def\@textbottom{\vskip\z@\@plus 1fill}
+\let\@texttop\relax
+\interlinepenalty=5000
+\clubpenalty=10000 \widowpenalty=10000 \brokenpenalty=10000
+
+% --- Styles -------------------------------------------------------------
+%  0 block   : colour block behind the title; colour quote/closing slides
+%  1 frame   : white inside a coloured frame
+%  2 minimal : plain white, colour only in type and rules
+%  3 filled  : colour outside the frame, white panel inside
+\def\hepp@style@block{0}\def\hepp@style@frame{1}
+\def\hepp@style@minimal{2}\def\hepp@style@filled{3}
+\def\hepp@variant{0}
+\newcommand\hepp@usestyle[1]{%
+  \ifcsname hepp@style@#1\endcsname
+    \xdef\hepp@variant{\csname hepp@style@#1\endcsname}%
+  \else
+    \PackageWarning{hepp-newsletter}{Unknown style `#1'; using block}%
+    \gdef\hepp@variant{0}%
+  \fi
+  % coloured closing slide / coloured quote slide?
+  \ifcase\hepp@variant\relax
+    \global\hepp@closingcoltrue  \global\hepp@quotecoltrue
+  \or\global\hepp@closingcoltrue \global\hepp@quotecolfalse
+  \or\global\hepp@closingcolfalse\global\hepp@quotecolfalse
+  \or\global\hepp@closingcolfalse\global\hepp@quotecolfalse
+  \fi}
+
+% --- Slide backgrounds (drawn at shipout) -------------------------------
+\def\hepp@bgstyle{body}
+\newcommand\hepp@canvas[1]{% tikz in page units: (0,0) bottom-left, (1,1) top-right
+  \AtPageLowerLeft{\begin{tikzpicture}[x=\paperwidth,y=\paperheight]
+    \useasboundingbox (0,0) rectangle (1,1);
+    #1
+  \end{tikzpicture}}}
+\newcommand\hepp@white{\fill[white] (0,0) rectangle (1,1);}
+\newcommand\hepp@colour{\fill[heppart] (0,0) rectangle (1,1);}
+\newcommand\hepp@frame[1]{\draw[#1, line width=3pt] (0.05,0.0375) rectangle (0.95,0.9625);}
+\newcommand\hepp@panel{\hepp@colour\fill[white] (0.05,0.0375) rectangle (0.95,0.9625);}
+\newlength\hepp@blockh \newlength\hepp@blockhb   % colour block height
+\newcommand\hepp@drawbg{%
+  \def\hepp@tmp{body}\ifx\hepp@bgstyle\hepp@tmp
+    \hepp@white
+    \ifcase\hepp@variant\relax
+      \fill[heppart] (0,0.955) rectangle (1,1);\or
+      \fill[heppart] (0,0.985) rectangle (1,1);\or\or
+      \fill[heppart] (0,0.985) rectangle (1,1);\fi
+  \fi
+  \def\hepp@tmp{cover}\ifx\hepp@bgstyle\hepp@tmp
+    \ifx\hepp@coverimg\@empty
+      \ifcase\hepp@variant\relax
+        \hepp@white
+        \fill[heppart] ([yshift=-\hepp@blockh]0,1) rectangle (1,1);
+        \fill[heppred] ([yshift=-\hepp@blockh]0.125,1) rectangle ([yshift=-\hepp@blockhb]0.3,1);\or
+        \hepp@white\hepp@frame{heppart}\or
+        \hepp@white\or
+        \hepp@panel\fi
+    \else % photo cover
+      \hepp@fillpage\hepp@cimgbox\hepp@coverimg
+      \fill[heppart] (0,0) rectangle ([yshift=\hepp@blockh]1,0);
+      \fill[heppred] ([yshift=\hepp@blockh]0,0) rectangle ([yshift=\hepp@blockhb]1,0);
+    \fi
+  \fi
+  \def\hepp@tmp{closing}\ifx\hepp@bgstyle\hepp@tmp
+    \ifcase\hepp@variant\relax
+      \hepp@colour\or \hepp@colour\hepp@frame{heppartfg}\or \hepp@white\or \hepp@panel\fi
+  \fi
+  \def\hepp@tmp{quote}\ifx\hepp@bgstyle\hepp@tmp
+    \ifcase\hepp@variant\relax
+      \hepp@colour\or \hepp@white\hepp@frame{heppart}\or \hepp@white\or \hepp@panel\fi
+  \fi
+  \def\hepp@tmp{image}\ifx\hepp@bgstyle\hepp@tmp \hepp@drawimage\fi
+  \def\hepp@tmp{profile}\ifx\hepp@bgstyle\hepp@tmp \hepp@drawprofile\fi}
+\AddToShipoutPictureBG{\hepp@canvas{\hepp@drawbg}}
+
+% fill the whole slide with an image, cropped to cover:  {box}{file}
+\newcommand\hepp@fillpage[2]{%
+  \begin{scope}
+    \clip (0,0) rectangle (1,1);
+    \ifdim\dimexpr\numexpr\wd#1*1000/\ht#1\relax sp>
+          \dimexpr\numexpr\paperwidth*1000/\paperheight\relax sp
+      \node[inner sep=0] at (0.5,0.5) {\includegraphics[height=\paperheight]{#2}};
+    \else
+      \node[inner sep=0] at (0.5,0.5) {\includegraphics[width=\paperwidth]{#2}};
+    \fi
+  \end{scope}}
+
+% --- Footer: title, slide n/N, progress bar ----------------------------
+\newcommand\hepp@lastslide{\getpagerefnumber{hepp@end@\the\c@hepp@article}}
+\newcommand\hepp@footerline[1]{% #1 = right-hand text
+  \parbox{\textwidth}{%
+    {\color{hepplight}\rule{\textwidth}{3pt}}%
+    \edef\hepp@n{\hepp@lastslide}%
+    \ifnum\hepp@n>0
+      \hspace*{-\textwidth}%
+      {\color{heppred}\rule{\dimexpr\textwidth*\value{page}/\hepp@n\relax}{3pt}}%
+    \fi
+    \par\vspace{7pt}%
+    \fontsize{12}{14}\selectfont\color{heppgrey}%
+    \textbf{\MakeUppercase{\hepp@title}}\hfill #1}}
+\fancypagestyle{hepp@slide}{%
+  \fancyhf{}\renewcommand\headrulewidth{0pt}%
+  \fancyfoot[C]{\hepp@footerline{\thepage\,/\,\hepp@lastslide
+    \ifnum\value{page}<\hepp@lastslide\relax
+      \quad{\color{heppred}\textbf{SWIPE \textrightarrow}}\fi}}}
+\pagestyle{hepp@slide}
+
+% --- Slide list: writes <jobname>-slides.txt ----------------------------
+\newwrite\hepp@slidelog
+\AtBeginDocument{\immediate\openout\hepp@slidelog=\jobname-slides.txt}
+\newcount\hepp@abspage
+\AddToHook{shipout/before}{\global\advance\hepp@abspage\@ne}
+\newcommand\hepp@logslide[1]{%
+  \write\hepp@slidelog{#1: PDF page \the\hepp@abspage}}
+% after an article's last \clearpage: record its slide count for "n / N"
+\newcommand\hepp@recordlast{%
+  \immediate\write\@auxout{\string\newlabel{hepp@end@\the\c@hepp@article}%
+    {{}{\the\numexpr\value{page}-1\relax}}}}
+
+% A whole slide laid out in a fixed-height box: {background}{content}
+\newcommand\hepp@fullslide[2]{%
+  \clearpage
+  \gdef\hepp@bgstyle{#1}\thispagestyle{empty}%
+  \begingroup\noindent\vbox to 0.97\textheight{\hsize=\textwidth #2}\endgroup
+  \clearpage
+  \gdef\hepp@bgstyle{body}}
+
+% --- Cover pieces ---------------------------------------------------------
+\newcommand\hepp@groupblock{%
+  {\raggedleft\fontsize{13}{17}\selectfont\hepp@group\par}}
+\newcommand\hepp@dateline{%
+  \hepp@ifblank\hepp@date{}{{\fontsize{14}{17}\selectfont\bfseries\hepp@date\par}}}
+\newcommand\hepp@eventline[1]{\hepp@checkevent
+  \ifhepp@hasevent{#1\hepp@nohyph\hepp@eventtext\par}\vspace{0.6em}\fi}
+\newcommand\hepp@standline{% the full title, else the standfirst
+  \hepp@ifblank\hepp@a@full
+    {\hepp@ifblank\hepp@a@stand{}{{\large\hepp@nohyph\hepp@a@stand\par}\vspace{0.6em}}}%
+    {{\large\hepp@nohyph\hepp@a@full\par}\vspace{0.6em}}}
+\newcommand\hepp@authorline[1]{%
+  \hepp@ifblank\hepp@a@author{}{{#1\hepp@a@author\par}\vspace{0.6em}}}
+
+% Long titles shrink to fit: \hepp@fittitle{title}{start size}{max height}
+\newsavebox\hepp@tbox \newlength\hepp@th \newlength\hepp@tmax
+\newcommand\hepp@trytitle[1]{%
+  \xdef\hepp@tfl{\the\dimexpr\hepp@tfs pt*113/100\relax}%
+  \sbox\hepp@tbox{\parbox{\dimexpr\hsize-\leftskip\relax}{%
+    \fontsize{\hepp@tfs}{\hepp@tfl}\selectfont\bfseries\hepp@nohyph #1}}%
+  \global\hepp@th=\dimexpr\ht\hepp@tbox+\dp\hepp@tbox\relax}
+\newcommand\hepp@fitstep[2]{%
+  \ifdim\hepp@th>\hepp@tmax\relax\gdef\hepp@tfs{#1}\hepp@trytitle{#2}\fi}
+\newcommand\hepp@fittitle[3]{%
+  \global\hepp@tmax=#3\relax
+  \gdef\hepp@tfs{#2}\hepp@trytitle{#1}%
+  \hepp@fitstep{32}{#1}\hepp@fitstep{28}{#1}\hepp@fitstep{24}{#1}}
+\newcommand\hepp@titlefont{\fontsize{\hepp@tfs}{\hepp@tfl}\selectfont\bfseries}
+
+% Block style: colour block at the top, sized to fit the title.
+% {title}{start size}{max title height}{gap above the date}
+\newsavebox\hepp@cblock
+\newcommand\hepp@blockheader[4]{%
+  \hepp@fittitle{#1}{#2}{#3}%
+  \sbox\hepp@cblock{\parbox[b]{\textwidth}{%
+    \color{heppartfg}\hepp@groupblock\vspace{#4}%
+    \hepp@dateline\vspace{0.4em}%
+    {\hepp@titlefont\hepp@nohyph #1\par}}}%
+  \global\hepp@blockh=\dimexpr 0.8in+\ht\hepp@cblock+\dp\hepp@cblock+0.35in\relax
+  \global\hepp@blockhb=\dimexpr\hepp@blockh+6pt\relax
+  \noindent\usebox\hepp@cblock\par}
+
+\newcommand\hepp@covercontent[1]{% {title}
+  \ifnum\hepp@variant=0
+    \hepp@blockheader{#1}{38}{1.6in}{0.45in}\vspace{0.38in}%
+  \else
+    \hepp@groupblock\vspace*{\fill}%
+    \ifnum\hepp@variant=2 {\color{heppred}\rule{0.18\textwidth}{4pt}}\par\vspace{0.9em}\fi
+    {\color{heppred}\hepp@dateline}\vspace{0.5em}%
+    \hepp@fittitle{#1}{\ifnum\hepp@variant=2 42\else 38\fi}{1.6in}%
+    {\hepp@titlefont\color{heppred}\hepp@nohyph #1\par}\vspace{0.7em}%
+  \fi
+  \hepp@eventline{\large\bfseries\color{heppred}}%
+  \hepp@standline
+  \hepp@authorline{\large\bfseries\color{heppred}}%
+  \vspace{0.2em}\hepp@showtags
+  \vspace*{\fill}{\hfill\color{heppred}\bfseries SWIPE \textrightarrow\par}}
+
+% Photo cover: photo fills the slide, colour block at the bottom with the
+% date, title, author and tags (the standfirst is left off).
+\newlength\hepp@photodrop \setlength\hepp@photodrop{0.55in}
+\newcommand\hepp@photocovercontent[1]{%
+  \sbox\hepp@cblock{\parbox[b]{\textwidth}{%
+    \color{heppartfg}\tikzset{hepppill/.style={draw=white, line width=1pt}}%
+    \hepp@dateline\vspace{0.4em}%
+    \hepp@fittitle{#1}{32}{1.3in}%
+    {\hepp@titlefont\hepp@nohyph #1\par}\vspace{0.5em}%
+    \hepp@eventline{\large\bfseries}%
+    {\large\bfseries\hepp@a@author\hfill{\normalsize SWIPE \textrightarrow}\par}%
+    \vspace{0.6em}\hepp@showtags}}%
+  % block reaches from the slide bottom to just above the text
+  \global\hepp@blockh=\dimexpr 1.15in + 0.03\textheight - \hepp@photodrop
+     + \ht\hepp@cblock + \dp\hepp@cblock + 0.4in\relax
+  \global\hepp@blockhb=\dimexpr\hepp@blockh+6pt\relax
+  \vspace*{\fill}\noindent\usebox\hepp@cblock\par\vspace*{-\hepp@photodrop}}
+
+% --- Short article: everything on one slide -----------------------------
+\fancypagestyle{hepp@short}{%
+  \fancyhf{}\renewcommand\headrulewidth{0pt}%
+  \fancyfoot[C]{\hepp@footerline{{\color{heppred}\textbf{LINK IN BIO}}}}}
+\newcommand\hepp@shortslide[2]{% {title}{body}
+  \clearpage
+  \gdef\hepp@coverimg{}\gdef\hepp@bgstyle{cover}%
+  \thispagestyle{hepp@short}%
+  \hepp@logslide{Article \the\c@hepp@article\space (#1) single slide}%
+  \edef\hepp@startabs{\the\hepp@abspage}%
+  \ifnum\hepp@variant=0
+    \hepp@blockheader{#1}{30}{1.1in}{0.2in}\vspace{0.45in}%
+  \else
+    {\color{heppred}\hepp@dateline}\vspace{0.4em}%
+    \hepp@fittitle{#1}{30}{1.1in}%
+    {\hepp@titlefont\color{heppred}\hepp@nohyph #1\par}\vspace{0.6em}%
+  \fi
+  \fontsize{16}{22}\selectfont\color{heppink}%
+  \hepp@eventline{\bfseries\color{heppred}}%
+  \hepp@authorline{\bfseries\color{heppred}}%
+  \ifx\hepp@tags\@empty\else\hepp@showtags\vspace{0.4em}\fi
+  #2\par
+  \clearpage
+  \ifnum\numexpr\hepp@abspage-\hepp@startabs\relax>1
+    \PackageWarning{hepp-newsletter}{Short article "#1" does not fit on one
+      slide; remove the 'short' option or cut the text}%
+  \fi
+  \gdef\hepp@bgstyle{body}}
+
+% --- Closing slide ----------------------------------------------------------
+\newcommand\hepp@closingcontent{%
+  \ifhepp@closingcol\color{heppartfg}\else\color{heppred}\fi
+  \centering
+  {\fontsize{12}{15}\selectfont\bfseries\def\\{ }\MakeUppercase{\hepp@group}\par}
+  \vspace*{\fill}
+  {\fontsize{42}{47}\selectfont\bfseries\hyphenpenalty=10000 Read the full newsletter\par}
+  \vspace{1em}
+  {\Large\ifhepp@closingcol\hepp@pill{white}{Link in bio}{heppred}%
+   \else\hepp@pill{heppred}{Link in bio}{white}\fi\par}
+  \vspace*{\fill}
+  {\large\hepp@title\hepp@ifblank\hepp@date{}{\ \textperiodcentered\ \hepp@date}\par}}
+
+% --- Article --------------------------------------------------------------
+\NewDocumentEnvironment{article}{O{} m +b}{%
+  \hepp@setkeys{#1}%
+  \stepcounter{hepp@article}%
+  \hepp@pickcolour
+  \hepp@usestyle{\hepp@a@style}%
+  \ifhepp@printonly
+    \gdef\hepp@tags{}\gdef\hepp@coverimg{}%
+  \else
+    \clearpage
+    \setcounter{page}{1}%
+    \ifhepp@short
+      \hepp@shortslide{#2}{#3}%
+    \else
+      \ifx\hepp@coverimg\@empty\else\sbox\hepp@cimgbox{\includegraphics{\hepp@coverimg}}\fi
+      \hepp@fullslide{cover}{%
+        \hepp@logslide{Article \the\c@hepp@article\space (#2) first slide}%
+        \ifx\hepp@coverimg\@empty\hepp@covercontent{#2}%
+        \else\hepp@photocovercontent{#2}\fi}%
+      \gdef\hepp@coverimg{}\gdef\hepp@tags{}%
+      #3\par
+      \hepp@fullslide{closing}{\hepp@closingcontent
+        \hepp@logslide{Article \the\c@hepp@article\space (#2) last slide}}%
+      \hepp@recordlast
+    \fi
+  \fi}{}
+
+% Footnotes and links are dropped (readers are pointed to the newsletter);
+% section headings and the masthead only exist in the A4 version.
+\RenewDocumentCommand\footnote{o +m}{}
+\RenewDocumentCommand\footnotemark{o}{}
+\RenewDocumentCommand\footnotetext{o +m}{}
+\providecommand\href[2]{#2}
+\providecommand\url[1]{}
+\newcommand\issuesection[1]{}
+\newcommand\makemasthead{}
+
+% --- Quote slide ------------------------------------------------------------
+\RenewDocumentCommand\quoteslide{O{} m}{%
+  \hepp@fullslide{quote}{%
+    \ifhepp@quotecol\color{heppartfg}\def\hepp@qm{heppartfg}%
+    \else\color{heppink}\def\hepp@qm{heppred}\fi
+    \vspace*{\fill}
+    {\color{\hepp@qm}\fontsize{120}{100}\selectfont\bfseries\textquotedblleft\par}
+    \vspace{-0.2in}
+    {\fontsize{30}{37}\selectfont\bfseries\hepp@nohyph #2\par}
+    \if\relax\detokenize{#1}\relax\else
+      \vspace{1em}{\large\color{\hepp@qm}\bfseries\textemdash\ #1\par}%
+    \fi
+    \vspace*{\fill}\vspace*{0.3in}}}
+
+% --- Image slide --------------------------------------------------------------
+%  Portrait/square: the image fills the slide, caption on a colour band.
+%  Landscape: full width, caption underneath, both centred on the slide.
+%  Captions are set as large as will fit (15pt down to 9pt).
+\newsavebox\hepp@imgbox \newsavebox\hepp@capbox
+\newlength\hepp@caph \newlength\hepp@imgh \newlength\hepp@imgtop
+\def\hepp@imgfile{}\def\hepp@imgcap{}
+\newcommand\hepp@trycap[3]{% {size}{leading}{format}
+  \global\setbox\hepp@capbox=\hbox{\parbox[t]{\dimexpr\paperwidth-1.5in\relax}{%
+    \fontsize{#1}{#2}\selectfont#3\hepp@nohyph\hepp@imgcap}}%
+  \global\hepp@caph=\dimexpr\ht\hepp@capbox+\dp\hepp@capbox\relax}
+\newcommand\hepp@setcaption[2]{% {max height}{format}
+  \hepp@trycap{15}{19}{#2}%
+  \ifdim\hepp@caph>#1\relax\hepp@trycap{13}{16.5}{#2}\fi
+  \ifdim\hepp@caph>#1\relax\hepp@trycap{11.5}{14.5}{#2}\fi
+  \ifdim\hepp@caph>#1\relax\hepp@trycap{10}{12.5}{#2}\fi
+  \ifdim\hepp@caph>#1\relax\hepp@trycap{9}{11}{#2}\fi}
+\newcommand\hepp@drawimage{%
+  \hepp@white
+  \ifhepp@landscape
+    \node[anchor=north, inner sep=0] (img) at ([yshift=-\hepp@imgtop]0.5,1)
+      {\includegraphics[width=\paperwidth]{\hepp@imgfile}};
+    \hepp@ifblank\hepp@imgcap{}{%
+      \node[anchor=north, inner sep=0] at ([yshift=-0.3in]img.south) {\usebox\hepp@capbox};}%
+  \else
+    \hepp@fillpage\hepp@imgbox\hepp@imgfile
+    \hepp@ifblank\hepp@imgcap{}{%
+      \node[anchor=south west, fill=heppart, inner xsep=0.75in, inner ysep=0.3in]
+        at (0,0) {\usebox\hepp@capbox};}%
+  \fi}
+\RenewDocumentCommand\imageslide{O{} m}{%
+  \global\setbox\hepp@imgbox=\hbox{\includegraphics{#2}}%
+  \gdef\hepp@imgfile{#2}\gdef\hepp@imgcap{#1}%
+  \global\hepp@caph=\z@
+  \ifdim\wd\hepp@imgbox>\ht\hepp@imgbox
+    \global\hepp@landscapetrue
+    \global\hepp@imgh=\dimexpr\numexpr\paperwidth*\ht\hepp@imgbox/\wd\hepp@imgbox\relax sp\relax
+    \hepp@ifblank\hepp@imgcap{}{%
+      \hepp@setcaption{\dimexpr\paperheight-\hepp@imgh-1.7in\relax}{\color{heppink}}}%
+    \global\hepp@imgtop=\dimexpr(\paperheight-\hepp@imgh-\hepp@caph-0.3in)/2\relax
+    \ifdim\hepp@imgtop<\z@\global\hepp@imgtop=\z@\fi
+  \else
+    \global\hepp@landscapefalse
+    \hepp@ifblank\hepp@imgcap{}{%
+      \hepp@setcaption{\dimexpr0.3\paperheight-0.6in\relax}{\color{heppartfg}\bfseries}}%
+  \fi
+  \hepp@fullslide{image}{\null}}
+
+% --- Committee profile: card like the intro posts, then the bio ------------
+\newsavebox\hepp@pimgbox \newsavebox\hepp@pcolbox \newsavebox\hepp@ptagbox
+\newcommand\hepp@fitto[2]{% shrink #2 to at most width #1
+  \resizebox{\ifdim\width>#1 #1\else\width\fi}{!}{#2}}
+\newcommand\hepp@drawprofile{%
+  \hepp@white
+  \fill[heppart] (0,0.06) rectangle (0.30,1);
+  \fill[hepptint] (0.15,0.835) rectangle (0.45,0.885);
+  \fill[hepptint] (0.15,0.165) rectangle (0.45,0.215);
+  \begin{scope}
+    \clip (0.065,0.19) rectangle (0.53,0.86);
+    \ifx\hepp@p@photo\@empty
+      \fill[hepplight] (0.065,0.19) rectangle (0.53,0.86);
+    \else
+      \ifdim\dimexpr\numexpr\wd\hepp@pimgbox*1000/\ht\hepp@pimgbox\relax sp>
+            \dimexpr\numexpr 2790*1000/5360\relax sp
+        \node[inner sep=0] at (0.2975,0.525)
+          {\includegraphics[height=0.67\paperheight]{\hepp@p@photo}};
+      \else
+        \node[inner sep=0] at (0.2975,0.525)
+          {\includegraphics[width=0.465\paperwidth]{\hepp@p@photo}};
+      \fi
+    \fi
+  \end{scope}
+  \draw[heppred, line width=2.5pt]
+    (0.53,0.33) -- (0.57,0.33) -- (0.57,0.135) -- (0.30,0.135);
+  \node[anchor=north east, align=right, text=heppink, inner sep=0,
+        font=\fontsize{13}{17}\selectfont] at (0.95,0.94) {\hepp@group};
+  \node[anchor=north west, inner sep=0] at (0.59,0.80) {\usebox\hepp@pcolbox};
+  \node[anchor=north east, inner sep=0] at (0.955,0.555) {\usebox\hepp@ptagbox};
+  \hepp@ifblank\hepp@p@role{}{%
+    \node[anchor=south east, inner sep=0, text=heppred,
+          font=\fontsize{18}{22}\selectfont] at (0.95,0.07) {\hepp@p@role};}}
+\NewDocumentEnvironment{profile}{O{} m m +b}{%
+  \hepp@setprofilekeys{#1}%
+  \stepcounter{hepp@article}%
+  \hepp@pickcolour
+  \hepp@usestyle{\hepp@defaultstyle}%
+  % next colour, pale, for the bars above and below the photo
+  \@tempcnta=\c@hepp@article \@tempcntb=\@tempcnta
+  \divide\@tempcntb 7 \multiply\@tempcntb 7 \advance\@tempcnta-\@tempcntb
+  \edef\hepp@tmpc{\hepp@cyclecolour{\the\@tempcnta}}%
+  \xglobal\colorlet{hepptint}{\hepp@tmpc!35!white}%
+  \clearpage
+  \setcounter{page}{1}%
+  \ifx\hepp@p@photo\@empty\else\sbox\hepp@pimgbox{\includegraphics{\hepp@p@photo}}\fi
+  \sbox\hepp@pcolbox{\parbox[t]{2.15in}{\raggedright
+    \hepp@pill{heppred}{Introducing}{white}\par\vspace{10pt}
+    \hepp@ifblank\hepp@p@prefix{}{{\fontsize{17}{20}\selectfont\bfseries
+      \MakeUppercase{\hepp@p@prefix}\par}}%
+    {\fontsize{32}{35}\selectfont\bfseries\color{heppred}%
+      \hepp@fitto{2.15in}{\MakeUppercase{#2}}\par}
+    {\fontsize{21}{25}\selectfont\bfseries\color{heppink}%
+      \hepp@fitto{2.15in}{\MakeUppercase{#3}}\par}}}%
+  \sbox\hepp@ptagbox{\parbox[t]{2.45in}{%
+    \hepp@freetagstrue\def\hepp@tagfont{\fontsize{10}{19}\selectfont}%
+    \def\hepp@tagalign{\raggedleft}\hepp@showtags}}%
+  \hepp@fullslide{profile}{%
+    \hepp@logslide{Profile \the\c@hepp@article\space (#2 #3)}\null}%
+  #4\par\clearpage
+  \hepp@recordlast}{}
+
+% =====================================================================
+\else
+% =====================================================================
+%  A4 NEWSLETTER: article headers across the page, text in two columns
+% ---------------------------------------------------------------------
+\RequirePackage[a4paper, margin=16mm, top=18mm, bottom=22mm]{geometry}
+\RequirePackage{multicol}
+\RequirePackage{needspace}
+\setlength\columnsep{7mm}
+\setlength\parindent{1em}
+\setlength\parskip{0pt}
+\AtBeginDocument{\color{heppink}}
+\newcommand\hepp@imgmaxheight{0.3\textheight}
+\emergencystretch=1.5em \vfuzz=2pt
+
+\fancypagestyle{hepp@print}{%
+  \fancyhf{}\renewcommand\headrulewidth{0pt}%
+  \fancyfoot[L]{\small\color{heppgrey}\textbf{\hepp@title}%
+    \hepp@ifblank\hepp@date{}{\ \textperiodcentered\ \hepp@date}}%
+  \fancyfoot[R]{\small\color{heppgrey}\thepage}}
+\pagestyle{hepp@print}
+
+% "Inside this issue" contents lines
+\renewcommand\l@section[2]{\par\noindent
+  {\bfseries #1}\nobreak\leaders\hbox to 0.6em{\hss.\hss}\hfill\nobreak
+  \makebox[2.2em][r]{p.\,#2}\par\vspace{1pt}}
+\renewcommand\l@subsection[2]{\par\noindent\hangindent=2em\hspace*{1em}%
+  #1\nobreak\leaders\hbox to 0.6em{\hss.\hss}\hfill\nobreak
+  \makebox[2.2em][r]{p.\,#2}\par\vspace{1pt}}
+
+% \issuesection{Title}: heading; following articles are listed under it in
+% the contents.  \issuesection{} ends the group.
+\newcommand\issuesection[1]{%
+  \if\relax\detokenize{#1}\relax
+    \hepp@insectionfalse
+  \else
+    \par\addvspace{6mm}\phantomsection
+    \addcontentsline{toc}{section}{#1}%
+    \noindent{\color{heppred}\fontsize{18}{22}\selectfont\bfseries #1\par}
+    \vspace{1mm}\noindent{\color{heppred}\rule{\textwidth}{1.5pt}}\par
+    \vspace{3mm}%
+    \hepp@insectiontrue
+  \fi}
+
+% Masthead, contents and "Follow us!"
+\newcommand\makemasthead{%
+  \thispagestyle{empty}%
+  \noindent\colorbox{heppred}{%
+    \parbox{\dimexpr\textwidth-2\fboxsep\relax}{%
+      \vspace{6mm}\hspace*{4mm}%
+      \begin{minipage}[b]{0.6\textwidth}
+        \color{white}{\small\def\\{ }\hepp@group\par}\vspace{1mm}
+        {\fontsize{34}{38}\selectfont\bfseries \hepp@title\par}
+      \end{minipage}\hfill
+      \begin{minipage}[b]{0.3\textwidth}\raggedleft
+        \color{white}\large\hepp@date
+      \end{minipage}\hspace*{4mm}\par
+      \vspace{6mm}}}\par
+  \vspace{6mm}\noindent
+  \begin{minipage}[t]{0.6\textwidth}\vspace{0pt}
+    {\color{heppred}\large\bfseries Inside this issue\par}\vspace{2mm}
+    {\small\@starttoc{toc}}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.34\textwidth}\vspace{0pt}
+    \colorbox{hepplight}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{%
+      \vspace{2mm}\small\raggedright
+      {\color{heppred}\large\bfseries Follow us!\par}\vspace{1.5mm}
+      \hepp@ifblank\hepp@weburl{}{\textbf{Website:} \href{\hepp@weburl}{\hepp@weblabel}\par\vspace{1mm}}%
+      \hepp@ifblank\hepp@insta{}{\textbf{Instagram:}
+        \href{https://www.instagram.com/\hepp@insta/}{@\hepp@insta}\par\vspace{1mm}}%
+      \hepp@ifblank\hepp@follownote{}{\hepp@follownote\par}%
+      \vspace{1mm}}}
+  \end{minipage}\par
+  \vspace{6mm}\noindent{\color{hepplight}\rule{\textwidth}{1pt}}\par
+  \vspace{2mm}}
+
+% Committee profile: photo, name, role, tags, bio
+\NewDocumentEnvironment{profile}{O{} m m +b}{%
+  \hepp@setprofilekeys{#1}%
+  \stepcounter{hepp@article}%
+  \hepp@pickcolour
+  \par\addvspace{4mm}\noindent
+  \begin{minipage}[t]{0.22\textwidth}\vspace{0pt}
+    \ifx\hepp@p@photo\@empty
+      {\color{hepplight}\rule{\linewidth}{1.25\linewidth}}%
+    \else
+      \includegraphics[width=\linewidth,height=1.25\linewidth,keepaspectratio]{\hepp@p@photo}%
+    \fi
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.74\textwidth}\vspace{0pt}
+    {\fontsize{15}{18}\selectfont\bfseries
+      \hepp@ifblank\hepp@p@prefix{}{\hepp@p@prefix\ }#2 #3}%
+    \hepp@ifblank\hepp@p@post{}{\ {\small\hepp@p@post}}\par
+    \hepp@ifblank\hepp@p@role{}{{\color{heppred}\bfseries\hepp@p@role}\par}%
+    \vspace{1mm}{\hepp@freetagstrue\def\hepp@tagfont{\fontsize{7}{12}\selectfont}\hepp@showtags}%
+    \vspace{1mm}{\small #4\par}
+  \end{minipage}\par
+  \vspace{3mm}\noindent{\color{hepplight}\rule{\textwidth}{0.5pt}}\par}{}
+
+% Article header (title, standfirst, author, tags, cover photo, event box)
+\newcommand\hepp@printheader[1]{%
+  {\color{heppart}\rule{18mm}{3pt}}\par\vspace{2mm}
+  {\color{heppink}\fontsize{22}{26}\selectfont\bfseries\hepp@nohyph #1\par}
+  \hepp@ifblank\hepp@a@stand{}{\vspace{1.5mm}{\color{heppgrey}\large\hepp@a@stand\par}}%
+  \hepp@ifblank\hepp@a@author{}{\vspace{1.5mm}{\small\color{heppred}\bfseries
+    \MakeUppercase{\hepp@a@author}\par}}%
+  \ifx\hepp@tags\@empty\else
+    \vspace{1.5mm}{\def\hepp@tagfont{\fontsize{7.5}{12}\selectfont}\hepp@showtags}%
+  \fi
+  \ifx\hepp@coverimg\@empty\else
+    \vspace{2mm}\includegraphics[width=\linewidth,height=0.28\textheight,
+      keepaspectratio]{\hepp@coverimg}\par\gdef\hepp@coverimg{}%
+  \fi
+  \hepp@checkevent\hepp@ifblank\hepp@a@link{}{\hepp@haseventtrue}%
+  \ifhepp@hasevent
+    \vspace{2mm}\noindent\colorbox{hepplight}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{%
+      \vspace{1mm}\small
+      \hepp@ifblank\hepp@a@when{}{\textbf{When:} \hepp@a@when\par}%
+      \hepp@ifblank\hepp@a@where{}{\textbf{Where:} \hepp@a@where\par}%
+      \hepp@ifblank\hepp@a@link{}{\textbf{More:} \url{\hepp@a@link}\par}%
+      \vspace{1mm}}}\par
+  \fi}
+
+\newsavebox\hepp@framebox
+% Article: header across the page, text in two columns.  'short' items
+% are one column.  style=frame or filled: the whole item sits in a
+% coloured frame (one column, kept on one page -- for announcements).
+\NewDocumentEnvironment{article}{O{} m +b}{%
+  \hepp@setkeys{#1}%
+  \stepcounter{hepp@article}%
+  \hepp@pickcolour
+  \hepp@ifblank\hepp@a@full{\def\hepp@ptitle{#2}}{\let\hepp@ptitle\hepp@a@full}%
+  \def\hepp@tmp{frame}\ifx\hepp@a@style\hepp@tmp\hepp@shorttrue\def\hepp@framed{1}\else
+  \def\hepp@tmp{filled}\ifx\hepp@a@style\hepp@tmp\hepp@shorttrue\def\hepp@framed{1}\else
+    \def\hepp@framed{0}\fi\fi
+  \par\ifhepp@short\Needspace*{0.2\textheight}\else\Needspace*{0.3\textheight}\fi
+  \addvspace{4mm}%
+  \phantomsection
+  \ifhepp@insection\addcontentsline{toc}{subsection}{\hepp@ptitle}%
+  \else\addcontentsline{toc}{section}{\hepp@ptitle}\fi
+  \ifnum\hepp@framed=1
+    % framed items can't break across pages: if it's taller than about
+    % 85% of a page, set it normally instead and say so in the log
+    \sbox\hepp@framebox{\setlength\fboxrule{2pt}\setlength\fboxsep{4mm}%
+      \fcolorbox{heppart}{white}{\parbox{\dimexpr\textwidth-2\fboxsep-2\fboxrule\relax}{%
+        \hepp@printheader{\hepp@ptitle}\par\vspace{3mm}#3\par}}}%
+    \ifdim\dimexpr\ht\hepp@framebox+\dp\hepp@framebox\relax>0.85\textheight
+      \PackageWarning{hepp-newsletter}{"#2" is too long for a frame in the A4
+        version; it is set without one.  Shorten it to keep the frame}%
+      \def\hepp@framed{0}%
+    \fi
+  \fi
+  \ifnum\hepp@framed=1
+    \noindent\usebox\hepp@framebox\par
+  \else
+    \noindent\begin{minipage}{\textwidth}\hepp@printheader{\hepp@ptitle}\end{minipage}\par
+    \vspace{3mm}%
+    \ifhepp@short #3\par
+    \else\begin{multicols}{2}\justifying #3\end{multicols}\fi
+  \fi
+  \par\vspace{2mm}\noindent{\color{hepplight}\rule{\textwidth}{1pt}}\par
+  \vspace{4mm}}{}
+
+\RequirePackage[colorlinks, urlcolor=heppred, linkcolor=heppink]{hyperref}
+\fi
+\endinput

@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HEPP Newsletter Submission</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* HEPP newsletter submission form.
+   Fill in the fields; "Download" saves a .zip with the article file
+   (articles/<name>.tex) and the photos (img/...), ready to put into an
+   issue folder of the newsletter template.  Nothing is sent anywhere:
+   everything happens in your browser. */
+:root{color-scheme:light;--bg:#fff;--ink:#232220;--muted:#5c6370;--line:#e3dddd;--panel:#faf8f8;--red:#e42313;--soft:#fbe9e7}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Poppins,system-ui,sans-serif;margin:0;overflow-x:clip}
+.wrap{max-width:1200px;margin:0 auto;padding:28px max(5vw,16px) 64px}
+h1{font-size:clamp(28px,4vw,42px);line-height:1.05;letter-spacing:-.02em;margin:0 0 6px;color:var(--red)}
+.lede{margin:0 0 24px;max-width:64ch;color:var(--muted)}
+.grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:32px;align-items:start}
+.side{position:sticky;top:16px;display:grid;gap:16px}
+fieldset{border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:16px 18px 10px;margin:0 0 18px}
+legend{font-weight:700;padding:0 6px}
+label{display:block;font-weight:600;font-size:14px;margin:10px 0 4px}
+.hint{font-weight:400;color:var(--muted);font-size:13px}
+input[type=text],input[type=email],input[type=url],textarea{width:100%;font:16px/1.4 inherit;font-family:inherit;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+textarea{min-height:110px;resize:vertical}
+input:focus,textarea:focus{outline:2px solid var(--red);outline-offset:1px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(12em,1fr));gap:0 14px}
+.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:8px;margin-bottom:8px}
+.choices label{margin:0;border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;font-size:14px;background:#fff}
+.choices input{accent-color:var(--red);margin-right:6px}
+.choices label:has(input:checked){border-color:var(--red);background:var(--soft)}
+.choices small{display:block;font-weight:400;color:var(--muted);font-size:13px}
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px}
+.tag{border:0;border-radius:999px;padding:6px 12px;font:600 13px/1 inherit;font-family:inherit;cursor:pointer;opacity:.35;color:#fff;min-height:32px}
+.tag[aria-pressed=true]{opacity:1;box-shadow:0 0 0 2px #fff,0 0 0 4px var(--ink)}
+.tag.dark{color:#232220}
+.photo{border-top:1px dashed var(--line);padding-top:8px;margin-top:8px}
+.photo .name{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.check{display:flex;gap:8px;align-items:center;font-weight:400;font-size:14px}
+.check input{accent-color:var(--red);width:18px;height:18px}
+.warn{color:var(--red);font-size:13px;font-weight:600;margin:4px 0}
+.card{aspect-ratio:3/4;border-radius:12px;overflow:hidden;background:#fff;color:#232220;display:flex;flex-direction:column;border:1px solid var(--line);position:relative}
+.card .grp{font-size:11px;text-align:right;line-height:1.3}
+.card .date{font-size:12px;font-weight:700}
+.card .ttl{font-size:clamp(20px,2.3vw,27px);font-weight:700;line-height:1.1;overflow-wrap:anywhere}
+.card .ev,.card .au{color:#e42313;font-weight:700;font-size:13px}
+.card .sf{font-size:13px}
+.pills{display:flex;flex-wrap:wrap;gap:5px}
+.pill{border-radius:999px;padding:3px 9px;font-size:10px;font-weight:700;text-transform:uppercase;color:#fff}
+.pill.dark{color:#232220}
+.swipe{margin-top:auto;text-align:right;color:#e42313;font-weight:700;font-size:12px}
+.out{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.out h2{font-size:16px;margin:0 0 8px}
+.out pre{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px;font:12.5px/1.45 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:320px;overflow:auto;margin:8px 0 0}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+button.act{background:var(--red);color:#fff;border:0;border-radius:999px;padding:10px 16px;font:600 14px inherit;font-family:inherit;cursor:pointer;min-height:44px}
+button.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.status{font-size:13px;color:var(--muted);min-height:1.4em;margin-top:6px}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}.side{position:static;order:-1}.card{max-width:340px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Newsletter submission</h1>
+  <p class="lede">Fill in what you have (only the title is needed), then download the file and upload it where the editor asked. Nothing is sent anywhere: this page works entirely in your browser. The card shows roughly how the Instagram cover will look.</p>
+
+  <div class="grid">
+    <form id="f" autocomplete="on">
+      <fieldset>
+        <legend>What are you sending?</legend>
+        <div class="choices">
+          <label><input type="radio" name="kind" value="article" checked>Article or report<small>Event reports, news, features</small></label>
+          <label><input type="radio" name="kind" value="short">Short notice<small>A few sentences, one Instagram slide</small></label>
+          <label><input type="radio" name="kind" value="a4only">Newsletter only<small>Not posted on Instagram (e.g. an obituary)</small></label>
+          <label><input type="radio" name="kind" value="profile">Committee profile<small>About you, for "Meet the committee"</small></label>
+        </div>
+      </fieldset>
+
+      <div id="articleFields">
+        <fieldset>
+          <legend>Look</legend>
+          <div class="choices" id="styles">
+            <label><input type="radio" name="style" value="block" checked>Block<small>Colour block behind the title</small></label>
+            <label><input type="radio" name="style" value="frame">Frame<small>Thin coloured frame; good for announcements</small></label>
+            <label><input type="radio" name="style" value="minimal">Minimal<small>Plain white, red title</small></label>
+            <label><input type="radio" name="style" value="filled">Filled<small>Colour around a white panel</small></label>
+          </div>
+          <p class="hint">Frame and Filled items appear in a coloured frame in the newsletter, so keep them short.</p>
+        </fieldset>
+
+        <fieldset>
+          <legend>The basics</legend>
+          <label for="title">Title <span class="hint">short works best on Instagram, up to about 8 words</span></label>
+          <input type="text" id="title" placeholder="e.g. YTF25">
+          <p class="warn" id="longwarn" hidden>That's quite long for a cover. Consider a shorter title and put the full one below.</p>
+          <label for="fulltitle">Full title <span class="hint">optional: used in the newsletter if the short title leaves something out</span></label>
+          <input type="text" id="fulltitle">
+          <label for="author">Author(s) <span class="hint">optional</span></label>
+          <input type="text" id="author">
+          <label for="standfirst">One-sentence summary <span class="hint">optional</span></label>
+          <input type="text" id="standfirst">
+        </fieldset>
+
+        <fieldset>
+          <legend>Event details <span class="hint">if it's about an event</span></legend>
+          <div class="row">
+            <div><label for="when">When</label><input type="text" id="when" placeholder="e.g. 17–18 December 2025"></div>
+            <div><label for="where">Where</label><input type="text" id="where" placeholder="e.g. Durham"></div>
+          </div>
+          <label for="link">Link <span class="hint">Indico or event page; appears in the newsletter only</span></label>
+          <input type="url" id="link" placeholder="https://">
+        </fieldset>
+
+        <fieldset>
+          <legend>Tags <span class="hint">pick up to three</span></legend>
+          <div class="tags" id="tags"></div>
+          <label for="newtag">Suggest another tag <span class="hint">optional</span></label>
+          <input type="text" id="newtag">
+        </fieldset>
+
+        <fieldset>
+          <legend>The text</legend>
+          <label for="body">Main text <span class="hint">leave a blank line between paragraphs. Start a paragraph with [newsletter only] to keep it off Instagram.</span></label>
+          <textarea id="body" rows="10"></textarea>
+          <div class="row">
+            <div><label for="quote">A quote to feature <span class="hint">optional, gets its own slide</span></label><input type="text" id="quote"></div>
+            <div><label for="quoteby">Who said it</label><input type="text" id="quoteby"></div>
+          </div>
+          <label for="boxtitle">A box <span class="hint">optional: key dates, contacts, a short list. Box title:</span></label>
+          <input type="text" id="boxtitle" placeholder="e.g. Key dates">
+          <label for="boxtext">Box text <span class="hint">one item per line</span></label>
+          <textarea id="boxtext" rows="3"></textarea>
+        </fieldset>
+      </div>
+
+      <div id="profileFields" hidden>
+        <fieldset>
+          <legend>About you</legend>
+          <div class="row">
+            <div><label for="pfirst">First name</label><input type="text" id="pfirst"></div>
+            <div><label for="plast">Last name</label><input type="text" id="plast"></div>
+          </div>
+          <div class="row">
+            <div><label for="pprefix">Title <span class="hint">e.g. Dr, Prof; optional</span></label><input type="text" id="pprefix"></div>
+            <div><label for="ppost">Post-nominals <span class="hint">e.g. MInstP; optional</span></label><input type="text" id="ppost"></div>
+          </div>
+          <div class="row">
+            <div><label for="prole">Committee role</label><input type="text" id="prole" placeholder="e.g. Treasurer"></div>
+            <div><label for="pinst">Institution</label><input type="text" id="pinst"></div>
+          </div>
+          <label for="ptags">Your tags <span class="hint">anything: position, topics, pronouns, hobbies; separate with commas</span></label>
+          <input type="text" id="ptags" placeholder="e.g. Senior Research Fellow, QFT, Outreach, She/her">
+          <label for="pbio">Short bio <span class="hint">two or three short paragraphs</span></label>
+          <textarea id="pbio" rows="7"></textarea>
+          <label for="pinspired">What inspired you to go into HEPP? <span class="hint">optional, one line</span></label>
+          <input type="text" id="pinspired">
+        </fieldset>
+      </div>
+
+      <fieldset>
+        <legend>Photos <span class="hint">JPG or PNG; included in the download</span></legend>
+        <input type="file" id="files" accept=".jpg,.jpeg,.png,image/jpeg,image/png" multiple>
+        <p class="warn" id="filewarn" hidden></p>
+        <div id="photos"></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Your details <span class="hint">for the editor only, not published</span></legend>
+        <div class="row">
+          <div><label for="sname">Name</label><input type="text" id="sname"></div>
+          <div><label for="semail">Email</label><input type="email" id="semail"></div>
+        </div>
+      </fieldset>
+    </form>
+
+    <aside class="side">
+      <div class="card" id="card" aria-label="Preview of the Instagram cover"></div>
+      <div class="out">
+        <h2>Save your submission</h2>
+        <p class="hint" style="margin:0">Download, then upload the file wherever the editor asked (e.g. the shared folder).</p>
+        <div class="btns">
+          <button type="button" class="act" id="dlzip">Download (.zip with photos)</button>
+          <button type="button" class="act ghost" id="dltex">Download article file only</button>
+          <button type="button" class="act ghost" id="reset">Start again</button>
+        </div>
+        <p class="status" id="status" role="status"></p>
+        <details>
+          <summary class="hint">Show the article file</summary>
+          <pre id="tex"></pre>
+        </details>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+{
+// ---- tag list: keep in step with the \DefineTag lines in hepp-newsletter.sty
+const TAGS=[["Annual conference","#232996"],["Save the date","#ffcc00",1],["Event report","#009999"],["Prizes","#ffcc00",1],["Call for nominations","#ff9900",1],["Funding call","#99cc33",1],["Committee","#990099"],["Group news","#0099cc"],["News","#0099cc"],["In memoriam","#5c6370"],["History","#990099"],["Theory","#232996"],["Flavour","#990099"],["Neutrinos","#0099cc"],["Collider physics","#ff9900",1],["Detectors","#009999"],["Accelerators","#99cc33",1],["Computing & AI","#0099cc"],["Astroparticle","#232996"],["Cosmology & gravity","#990099"],["Outreach","#ff9900",1],["Early career","#99cc33",1],["Policy & funding","#ffcc00",1],["CERN","#0099cc"]];
+const CYCLE=[["#232996"],["#990099"],["#009999"],["#ff9900",1],["#0099cc"],["#ffcc00",1],["#99cc33",1]];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+// text -> LaTeX (escape special characters, straight quotes -> LaTeX quotes, number ranges -> en dash)
+const tex=s=>String(s).trim().replace(/\\/g,"\\textbackslash{}").replace(/([&%$#_{}])/g,"\\$1").replace(/~/g,"\\textasciitilde{}").replace(/\^/g,"\\textasciicircum{}").replace(/"([^"]*)"/g,"``$1''").replace(/(\d)\s*[-–]\s*(\d)/g,"$1--$2");
+const raw=s=>String(s).trim().replace(/[{},]/g," ");
+const slug=s=>String(s).toLowerCase().normalize("NFKD").replace(/[^\w\s-]/g,"").trim().replace(/[\s_]+/g,"-").replace(/-+/g,"-").slice(0,40)||"article";
+let picked=new Set(), photos=[];   // photos: {file, ext, cap, credit, cover}
+const FIELDS=["title","fulltitle","author","standfirst","when","where","link","newtag","body","quote","quoteby","boxtitle","boxtext","pfirst","plast","pprefix","ppost","prole","pinst","ptags","pbio","pinspired","sname","semail"];
+const v=id=>$(id).value.trim();
+const radio=n=>document.querySelector(`input[name=${n}]:checked`).value;
+const paras=t=>t.split(/\n\s*\n/).map(s=>s.trim()).filter(Boolean);
+
+function baseName(){return radio("kind")==="profile"?slug((v("pfirst")+" "+v("plast")).trim()||"profile"):slug(v("title"))}
+function photoName(i){const p=photos[i];return `${baseName()}-${i+1}.${p.ext}`}
+
+function tagHTML(){return TAGS.map(([n,c,d])=>`<button type="button" class="tag${d?" dark":""}" style="background:${c}" aria-pressed="${picked.has(n)}" data-t="${esc(n)}">${esc(n)}</button>`).join("")}
+function photoHTML(){return photos.map((p,i)=>`<div class="photo"><div class="name">${esc(p.file.name)} → img/${esc(photoName(i))}</div><div class="row"><div><label for="pp${i}">Caption</label><input type="text" id="pp${i}" data-i="${i}" data-k="cap" value="${esc(p.cap)}"></div><div><label for="pc${i}">Photo credit</label><input type="text" id="pc${i}" data-i="${i}" data-k="credit" value="${esc(p.credit)}"></div></div><label class="check"><input type="radio" name="cover" data-i="${i}" ${p.cover?"checked":""}> Use as the cover photo</label></div>`).join("")}
+
+// ---- build the article file -------------------------------------------
+function buildTex(){
+  const k=radio("kind"), L=[], name=baseName();
+  const who=[v("sname"),v("semail")].filter(Boolean).join(", ");
+  L.push("% =====================================================================",
+         `% Newsletter submission${who?" from "+who:""}`,
+         `% To use: put this file in the issue's articles/ folder, put any photos`,
+         `% in the issue's img/ folder, and add this line to issue.tex:`,
+         `%   \\input{articles/${name}}`,
+         "% =====================================================================","");
+  const capOf=p=>tex([p.cap,p.credit&&("Photo: "+p.credit)].filter(Boolean).join(". "));
+  const cover=photos.findIndex(p=>p.cover);
+  if(k==="profile"){
+    const opt=[], first=photos.length?(cover>=0?cover:0):-1;
+    if(first>=0) opt.push(`  photo        = ${photoName(first)},`);
+    if(v("pprefix")) opt.push(`  prefix       = {${tex(v("pprefix"))}},`);
+    if(v("prole")) opt.push(`  role         = {${tex(v("prole"))}},`);
+    if(v("pinst")) opt.push(`  institution  = {${tex(v("pinst"))}},`);
+    if(v("ppost")) opt.push(`  postnominals = {${tex(v("ppost"))}},`);
+    if(v("ptags")) opt.push(`  tags         = {${v("ptags").split(",").map(raw).filter(Boolean).join(", ")}},`);
+    L.push(`\\begin{profile}[\n${opt.join("\n")}\n]{${tex(v("pfirst")||"First")}}{${tex(v("plast")||"Last")}}`,"");
+    L.push("% ---- bio ----");
+    paras(v("pbio")).forEach(p=>L.push(tex(p),""));
+    if(v("pinspired")) L.push(`\\quoteslide{What inspired you to go into HEPP? ${tex(v("pinspired"))}}`,"");
+    photos.forEach((p,i)=>{if(i!==first) L.push(`\\imageslide[${capOf(p)}]{${photoName(i)}}`,"")});
+    L.push("\\end{profile}");
+    return L.join("\n");
+  }
+  const opt=[];
+  if(radio("style")!=="block") opt.push(`  style      = ${radio("style")},`);
+  if(k==="short") opt.push("  short,");
+  if(k==="a4only") opt.push("  a4only,");
+  if(v("fulltitle")) opt.push(`  fulltitle  = {${tex(v("fulltitle"))}},`);
+  if(v("author")) opt.push(`  author     = {${tex(v("author"))}},`);
+  if(v("standfirst")) opt.push(`  standfirst = {${tex(v("standfirst"))}},`);
+  const tg=[...picked]; if(v("newtag")) tg.push(raw(v("newtag")));
+  if(tg.length) opt.push(`  tags       = {${tg.join(", ")}},${v("newtag")?"   % new tag: the editor adds it with \\DefineTag":""}`);
+  if(cover>=0) opt.push(`  image      = ${photoName(cover)},`);
+  if(v("when")) opt.push(`  when       = {${tex(v("when"))}},`);
+  if(v("where")) opt.push(`  where      = {${tex(v("where"))}},`);
+  if(v("link")) opt.push(`  link       = {${v("link").replace(/([%#])/g,"\\$1")}},`);
+  L.push("% ---- settings (see the README for what each one does) ----");
+  L.push(`\\begin{article}[\n${opt.join("\n")}\n]{${tex(v("title")||"Title")}}`,"");
+  L.push("% ---- text: one paragraph per block, blank line between ----");
+  const ps=paras(v("body")), rest=photos.map((p,i)=>i).filter(i=>i!==cover);
+  const slides=k!=="short";
+  const box=()=>{if(v("boxtext")){L.push(`\\begin{infobox}${v("boxtitle")?`[${tex(v("boxtitle"))}]`:""}`);v("boxtext").split(/\n/).map(s=>s.trim()).filter(Boolean).forEach(s=>L.push(tex(s)+"\\par"));L.push("\\end{infobox}","")}};
+  ps.forEach((p,i)=>{
+    const m=p.match(/^\[(newsletter|print|a4)[ -]only\]\s*/i);
+    L.push(m?`\\begin{a4only}\n${tex(p.slice(m[0].length))}\n\\end{a4only}`:tex(p),"");
+    if(i===0&&v("quote")&&slides) L.push(`\\quoteslide${v("quoteby")?`[${tex(v("quoteby"))}]`:""}{${tex(v("quote"))}}`,"");
+    if(i===Math.min(1,ps.length-1)&&slides) rest.forEach(r=>L.push(`\\imageslide[${capOf(photos[r])}]{${photoName(r)}}`,""));
+  });
+  if(!ps.length&&slides){ if(v("quote")) L.push(`\\quoteslide${v("quoteby")?`[${tex(v("quoteby"))}]`:""}{${tex(v("quote"))}}`,""); rest.forEach(r=>L.push(`\\imageslide[${capOf(photos[r])}]{${photoName(r)}}`,"")); }
+  box();
+  L.push("\\end{article}");
+  return L.join("\n");
+}
+
+// ---- preview card -------------------------------------------------------
+function pillHTML(list,free){return list.map((t,i)=>{let c,d;if(free){[c,d]=CYCLE[(i+1)%7]}else{const f=TAGS.find(x=>x[0]===t);c=f?f[1]:"#5c6370";d=f&&f[2]}return `<span class="pill${d?" dark":""}" style="background:${c}">${esc(t)}</span>`}).join("")}
+function drawCard(){
+  const k=radio("kind"), c=$("card");
+  if(k==="profile"){
+    const tg=[v("pinst"),...v("ptags").split(",")].map(s=>s.trim()).filter(Boolean);
+    c.innerHTML=`<div style="display:grid;grid-template-columns:40% 1fr;height:100%"><div style="background:#ff9900;padding:14% 0 14% 10%"><div style="background:#d9d4d4;height:100%;display:grid;place-items:center;font-size:12px;color:#5c6370">photo</div></div><div style="padding:10% 8%;display:flex;flex-direction:column;gap:6px"><div class="grp">IOP High Energy<br>Particle Physics Group</div><span class="pill" style="background:#e42313;align-self:start">Introducing</span><div style="color:#e42313;font-weight:700;font-size:22px;line-height:1;text-transform:uppercase;overflow-wrap:anywhere">${esc(v("pfirst")||"First")}</div><div style="font-weight:700;font-size:15px;text-transform:uppercase;overflow-wrap:anywhere">${esc(v("plast")||"Last")}</div><div class="pills" style="justify-content:flex-end">${pillHTML(tg,true)}</div><div style="margin-top:auto;text-align:right;color:#e42313">${esc(v("prole"))}</div></div></div>`;
+    return;
+  }
+  const st=radio("style"), tg=[...picked]; if(v("newtag")) tg.push(v("newtag"));
+  const f=TAGS.find(x=>x[0]===tg[0]), col=f?f[1]:"#009999", dark=f&&f[2];
+  const ev=[v("when"),v("where")].filter(Boolean).join(" · ");
+  const lower=`${ev?`<div class="ev">${esc(ev)}</div>`:""}${k==="short"?`<div class="sf">${esc(paras(v("body"))[0]||"Your notice text appears here.")}</div>`:(v("fulltitle")?`<div class="sf"><b>${esc(v("fulltitle"))}</b></div>`:v("standfirst")?`<div class="sf">${esc(v("standfirst"))}</div>`:"")}${v("author")?`<div class="au">${esc(v("author"))}</div>`:""}<div class="pills">${pillHTML(tg)}</div><div class="swipe">${k==="short"?"LINK IN BIO":k==="a4only"?"Newsletter only, not posted":"SWIPE →"}</div>`;
+  const ttl=esc(v("title")||"Your title");
+  if(st==="block"){
+    c.innerHTML=`<div style="background:${col};color:${dark?"#232220":"#fff"};padding:7% 8%"><div class="grp">IOP High Energy<br>Particle Physics Group</div><div class="date" style="margin-top:12%">Month Year</div><div class="ttl">${ttl}</div></div><div style="height:5px;width:22%;background:#e42313;margin-left:8%"></div><div style="padding:6% 8%;display:flex;flex-direction:column;gap:6px;flex:1">${lower}</div>`;
+  }else{
+    const edge=st==="frame"?`border:3px solid ${col};background:#fff`:st==="filled"?`background:#fff;box-shadow:0 0 0 14px ${col}`:"background:#fff";
+    c.style.background=st==="filled"?col:"#fff";
+    c.innerHTML=`<div style="position:absolute;inset:${st==="minimal"?"0":"4% 5%"};${edge};padding:8% 8%;display:flex;flex-direction:column;gap:6px"><div class="grp">IOP High Energy<br>Particle Physics Group</div><div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:6px">${st==="minimal"?'<div style="height:4px;width:18%;background:#e42313"></div>':""}<div class="date" style="color:#e42313">Month Year</div><div class="ttl" style="color:#e42313">${ttl}</div>${lower.replace(/<div class="swipe">.*<\/div>$/,"")}</div><div class="swipe">${k==="short"?"LINK IN BIO":"SWIPE →"}</div></div>`;
+    return;
+  }
+  c.style.background="#fff";
+}
+
+// ---- state, events ----------------------------------------------------------
+function update(){
+  const k=radio("kind");
+  $("articleFields").hidden=k==="profile"; $("profileFields").hidden=k!=="profile";
+  $("longwarn").hidden=v("title").split(/\s+/).filter(Boolean).length<=8;
+  document.querySelectorAll(".photo .name").forEach((el,i)=>{if(photos[i]) el.textContent=`${photos[i].file.name} → img/${photoName(i)}`});
+  drawCard(); $("tex").textContent=buildTex(); save();
+}
+function save(){try{const s={kind:radio("kind"),style:radio("style"),picked:[...picked]};FIELDS.forEach(f=>s[f]=$(f).value);localStorage.setItem("hepp-form",JSON.stringify(s))}catch(e){}}
+function load(){try{const s=JSON.parse(localStorage.getItem("hepp-form")||"null");if(!s)return;FIELDS.forEach(f=>{if(s[f]!=null)$(f).value=s[f]});for(const n of["kind","style"]){const r=document.querySelector(`input[name=${n}][value=${s[n]}]`);if(r)r.checked=true}picked=new Set(s.picked||[])}catch(e){}}
+
+$("tags").addEventListener("click",e=>{const b=e.target.closest(".tag");if(!b)return;const t=b.dataset.t;picked.has(t)?picked.delete(t):picked.add(t);b.setAttribute("aria-pressed",picked.has(t));update()});
+$("files").addEventListener("change",e=>{
+  const bad=[];
+  for(const file of e.target.files){
+    const ext=(file.name.split(".").pop()||"").toLowerCase();
+    if(!["jpg","jpeg","png"].includes(ext)){bad.push(file.name);continue}
+    photos.push({file,ext:ext==="jpeg"?"jpg":ext,cap:"",credit:"",cover:false});
+  }
+  $("filewarn").hidden=!bad.length; $("filewarn").textContent=bad.length?`Not added (please convert to JPG or PNG): ${bad.join(", ")}`:"";
+  e.target.value=""; $("photos").innerHTML=photoHTML(); update();
+});
+$("photos").addEventListener("input",e=>{const i=e.target.dataset.i;if(i==null||e.target.name==="cover")return;photos[i][e.target.dataset.k]=e.target.value;update()});
+$("photos").addEventListener("change",e=>{if(e.target.name==="cover"){photos.forEach((p,j)=>p.cover=j==e.target.dataset.i);update()}});
+$("f").addEventListener("input",update);$("f").addEventListener("change",update);$("f").addEventListener("submit",e=>e.preventDefault());
+
+// ---- minimal .zip writer (files stored uncompressed; no libraries needed) ----
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(b){let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
+function makeZip(files){ // files: [{name, data: Uint8Array}]
+  const enc=new TextEncoder(), parts=[], central=[]; let offset=0;
+  const u16=n=>[n&255,(n>>>8)&255], u32=n=>[n&255,(n>>>8)&255,(n>>>16)&255,(n>>>24)&255];
+  for(const f of files){
+    const name=enc.encode(f.name), crc=crc32(f.data), size=f.data.length;
+    const common=[...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0x21),...u32(crc),...u32(size),...u32(size),...u16(name.length),...u16(0)];
+    const local=new Uint8Array([...u32(0x04034b50),...common]);
+    parts.push(local,name,f.data);
+    central.push(new Uint8Array([...u32(0x02014b50),...u16(20),...common,...u16(0),...u16(0),...u16(0),...u32(0),...u32(offset)]),name);
+    offset+=local.length+name.length+size;
+  }
+  const cdSize=central.reduce((a,x)=>a+x.length,0);
+  const end=new Uint8Array([...u32(0x06054b50),...u16(0),...u16(0),...u16(files.length),...u16(files.length),...u32(cdSize),...u32(offset),...u16(0)]);
+  return new Blob([...parts,...central,end],{type:"application/zip"});
+}
+function saveBlob(blob,filename){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
+$("dltex").addEventListener("click",()=>{saveBlob(new Blob([buildTex()],{type:"text/plain"}),baseName()+".tex");$("status").textContent=`Saved ${baseName()}.tex. Send any photos separately.`});
+$("dlzip").addEventListener("click",async()=>{
+  const enc=new TextEncoder(), name=baseName();
+  const files=[{name:`articles/${name}.tex`,data:enc.encode(buildTex())}];
+  for(let i=0;i<photos.length;i++) files.push({name:`img/${photoName(i)}`,data:new Uint8Array(await photos[i].file.arrayBuffer())});
+  files.push({name:"README.txt",data:enc.encode(`HEPP newsletter submission: ${name}\n\nPut articles/${name}.tex into the issue's articles folder and the files in img/ into the issue's img folder, then add this line to issue.tex:\n  \\input{articles/${name}}\n`)});
+  saveBlob(makeZip(files),`${name}.zip`);
+  $("status").textContent=`Saved ${name}.zip${photos.length?` with ${photos.length} photo(s)`:""}. Upload it where the editor asked.`;
+});
+$("reset").addEventListener("click",()=>{FIELDS.forEach(f=>$(f).value="");picked=new Set();photos=[];document.querySelector("input[name=kind][value=article]").checked=true;document.querySelector("input[name=style][value=block]").checked=true;$("tags").innerHTML=tagHTML();$("photos").innerHTML="";update();$("status").textContent="Cleared."});
+
+load(); $("tags").innerHTML=tagHTML(); update();
+}
+</script>
+</body>
+</html>

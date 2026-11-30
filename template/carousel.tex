@@ -1,0 +1,16 @@
+% =====================================================================
+%  Makes the INSTAGRAM CAROUSELS (carousel.pdf): one set of slides per
+%  article.  To build it, run this twice from this folder:
+%      pdflatex carousel.tex
+%  carousel-slides.txt then lists which pages belong to which post.
+% =====================================================================
+\makeatletter\def\input@path{{../}{../../}}\makeatother  % where to find the template
+\documentclass{article}
+% Default style for articles that don't choose one.  To change it, add
+% it after "carousel", e.g. [carousel,frame].  Options: block, frame,
+% minimal, filled.
+\usepackage[carousel]{hepp-newsletter}
+\graphicspath{{img/}}                     % photos live in img/
+\begin{document}
+\input{issue}
+\end{document}

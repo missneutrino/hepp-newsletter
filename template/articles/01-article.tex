@@ -1,0 +1,55 @@
+% =====================================================================
+%  ARTICLE -- copy this file to start a new article, then add it to
+%  issue.tex with  \input{articles/<file name without .tex>}
+%
+%  Lines starting with % are comments.  To switch a setting on, remove
+%  the % in front of it; to switch it off, put a % back (or delete it).
+% =====================================================================
+
+% ---- 1. Settings ------------------------------------------------------
+%  Everything between [ and ] is optional.  Put text in { } braces.
+\begin{article}[
+  % style   = frame,                 % look: block (default), frame, minimal, filled
+  standfirst = {One sentence summarising the article.},
+  author     = {By Author Name},     % delete this line if there is no author
+  tags       = {Event report, Theory},   % choose from the list in the README
+  when       = {1--2 Month Year},    % for events (two hyphens = en dash)
+  where      = {Venue, City},
+  link       = {https://indico.global/},   % shown in the A4 newsletter only
+  % image   = cover-photo.jpg,       % photo for the Instagram cover (in img/)
+  % fulltitle = {A longer title for the A4 newsletter},
+  % short,                           % whole Instagram post on ONE slide
+  % a4only,                          % no Instagram post at all
+]{Article Title}%                     <-- the title goes in these braces
+
+% ---- 2. Text ------------------------------------------------------------
+%  Type the text below.  Leave a blank line between paragraphs.
+%  Special characters need a backslash:  \&  \%  \$  \#  \_
+
+First paragraph of the article. Paragraphs are kept whole on the
+Instagram slides unless one is longer than a whole slide.
+
+Second paragraph.
+
+\subhead{A subheading}
+
+Third paragraph.
+
+% A shaded box (dates, contacts, a short list).  The title is optional.
+\begin{infobox}[Key dates]
+Abstracts due: Day Month\par
+Event: Day Month
+\end{infobox}
+
+% A quote.  Instagram: a slide of its own.  A4: a highlighted quote.
+\quoteslide[Speaker Name]{A quotation that gets a slide of its own.}
+
+% A photo from img/.  Instagram: a full slide.  A4: in the column.
+\imageslide[Caption. Photo: credit]{example-image-a}
+
+% Text for the A4 newsletter only (not on Instagram):
+\begin{a4only}
+A paragraph that appears in the A4 newsletter but not on Instagram.
+\end{a4only}
+
+\end{article}
