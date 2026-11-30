@@ -1,0 +1,314 @@
+# HEPP Newsletter template
+
+This folder produces the IOP High Energy Particle Physics Group newsletter
+in two forms from the **same text**:
+
+- **the A4 newsletter** (a PDF to email and put on the website), and
+- **Instagram carousels**: one post per article, as a series of slides.
+
+You write each article once. The template does the layout, colours and
+slide splitting for both versions.
+
+It is written in **LaTeX**, a typesetting system. You don't need to know
+LaTeX to use it: each article is a short text file with a few labelled
+settings at the top, and this guide has examples you can copy.
+
+---
+
+## What's in the folder
+
+| Item | What it is |
+|---|---|
+| `hepp-newsletter.sty` | The template itself (all the design). You normally never edit it. |
+| `template/` | A blank issue. **Copy this folder to start a new issue.** |
+| `issues/2025-12/` | The December 2025 newsletter, as a complete worked example. |
+| `form/index.html` | A fill-in form for contributors (and the editor) that produces a ready-made article file. |
+
+Inside an issue folder:
+
+| Item | What it is |
+|---|---|
+| `issue.tex` | The issue's date, links, and the list of articles in order. |
+| `articles/` | One file per article. |
+| `img/` | The photos for this issue. |
+| `newsletter.tex` | Makes the A4 newsletter. You don't need to edit it. |
+| `carousel.tex` | Makes the Instagram slides. You don't need to edit it, except to change the default style. |
+
+---
+
+## What you need
+
+A LaTeX installation: **TeX Live** (Windows/Linux), **MacTeX** (Mac) or
+**MiKTeX** (Windows) are all free. Any editor works (VS Code with the
+"LaTeX Workshop" extension, TeXstudio, or a plain text editor plus the
+command line).
+
+> The template has been tested by compiling with `pdflatex` on the command
+> line. Online editors such as Overleaf should also work if you keep the
+> folder structure, but this hasn't been tested.
+
+---
+
+## Making a new issue (step by step)
+
+1. **Copy** the `template` folder into `issues/`, and rename it with the
+   year and month, e.g. `issues/2026-06`.
+2. **Open `issue.tex`** and set the date, e.g. `\IssueDate{June 2026}`.
+3. **Write the articles**: one file per article in `articles/` (copy one
+   of the examples and change it). Put photos in `img/`.
+4. **List the articles in `issue.tex`**, in the order you want, one line
+   each: `\input{articles/my-article}` (no `.tex` at the end).
+5. **Build the PDFs.** In that issue folder, run these commands, **each
+   twice** (the second run fills in page numbers and slide counts):
+
+   ```
+   pdflatex newsletter.tex
+   pdflatex carousel.tex
+   ```
+
+   You get `newsletter.pdf` (the A4 newsletter) and `carousel.pdf` (all the
+   Instagram slides, one article after another). `carousel-slides.txt`
+   lists which pages of `carousel.pdf` belong to which post.
+
+6. **Make Instagram images** (optional; any PDF-to-PNG tool works). For
+   example, this makes one 1080 × 1440 px PNG per slide:
+
+   ```
+   pdftoppm -png -r 180 carousel.pdf slide
+   ```
+
+Each article is meant to be posted as its own carousel. Every carousel
+ends with a "Read the full newsletter / Link in bio" slide.
+
+---
+
+## The submission form (for contributors who don't use LaTeX)
+
+`form/index.html` is a web page. Open it in any browser (double-click the
+file), or put it online (see below). Contributors:
+
+1. choose what they're sending (article, short notice, newsletter-only,
+   or committee profile) and the look,
+2. fill in the fields (title, text, event details, tags, a quote, a box),
+3. add their photos and captions,
+4. click **Download (.zip with photos)** and upload the zip wherever the
+   editor asked (e.g. a shared folder or email).
+
+The zip contains `articles/<name>.tex` and `img/...` (the photos, already
+renamed), laid out like an issue folder. **The editor** unzips it into the
+issue folder and adds the line `\input{articles/<name>}` to `issue.tex`
+(the article file says exactly which line at the top). The editor can also
+use the form to draft articles quickly.
+
+Nothing is sent anywhere: the page runs entirely in the browser, and the
+fields are remembered on that computer until "Start again" is pressed.
+
+**Putting the form online:** if this folder is on GitHub, turn on GitHub
+Pages for the repository (Settings → Pages) and the form will be at
+`https://<account>.github.io/<repository>/form/`.
+
+> If the tag list in `hepp-newsletter.sty` changes, update the matching
+> list near the top of the script in `form/index.html`.
+
+---
+
+## Writing an article
+
+An article file looks like this. Everything between `[` and `]` is
+optional settings; only the **title** (in `{ }` after them) is required.
+Delete any settings you don't need.
+
+```latex
+\begin{article}[
+  style      = block,                   % look of the slides (see "Styles")
+  standfirst = {One-sentence summary.},
+  author     = {By Jane Smith},
+  tags       = {Event report, Theory},   % from the tag list below
+  when       = {8--10 April 2026},       % for events
+  where      = {Edinburgh},
+  link       = {https://indico.global/event/12345/},
+  image      = venue.jpg,                % a photo for the Instagram cover
+]{Title of the Article}
+
+The text of the article goes here. Leave a blank line between paragraphs.
+
+A second paragraph.
+
+\end{article}
+```
+
+### The settings
+
+| Setting | What it does |
+|---|---|
+| `style` | The look of this article's slides: `block`, `frame`, `minimal` or `filled` (see below). |
+| `standfirst` | A one-sentence summary under the title. |
+| `author` | The author line. Leave it out if there isn't one. |
+| `tags` | Coloured labels, chosen from the tag list. Put the list in `{ }`. |
+| `when`, `where` | Event date and place. Shown on the Instagram cover and in a box in the newsletter. |
+| `link` | An event or Indico link. Appears in the newsletter only (links can't be clicked on Instagram). |
+| `image` | A photo file from `img/`. The Instagram cover becomes this photo with the title on a colour block; the newsletter shows it under the title. |
+| `fulltitle` | For long titles: the newsletter uses this full title, Instagram uses the short one. |
+| `short` | Puts the whole Instagram post on **one slide**. For brief notices. |
+| `a4only` | No Instagram post at all (for example, the editorial or an obituary). |
+| `colour` | Normally each article gets the next colour automatically; this picks one, e.g. `colour = iopteal`. |
+
+### Things you can put in the text
+
+| You write | What you get |
+|---|---|
+| `\subhead{Results}` | A red subheading. |
+| `\begin{infobox}[Key dates] ... \end{infobox}` | A shaded box with an optional title. Good for dates, contacts, action lists. |
+| `\quoteslide[Jane Smith]{A memorable quote.}` | Instagram: a slide with just the quote. Newsletter: a highlighted quote in the text. |
+| `\imageslide[Caption. Photo: credit]{photo.jpg}` | Instagram: a full-slide photo with its caption. Newsletter: the photo in the column. |
+| `\begin{a4only} ... \end{a4only}` | Text that appears in the newsletter but **not** on Instagram (use it to shorten long articles). |
+| `\begin{carouselonly} ... \end{carouselonly}` | The opposite: Instagram only. |
+
+**How Instagram slides are split:** the text is broken between paragraphs,
+so a paragraph is never cut in half unless it's longer than a whole slide.
+Footnotes and links are left out automatically. Aim for **at most about 20
+slides** per post; use `a4only` to trim long articles.
+
+---
+
+## Styles
+
+Each article can have its own style, so an issue can mix them. If an
+article doesn't say, it uses the default (`block`, set in `carousel.tex`).
+
+| Style | Instagram look | Good for |
+|---|---|---|
+| `block` | Colour block behind the title; colour quote and closing slides | Most articles |
+| `frame` | White, inside a thin coloured frame | Announcements, notices |
+| `minimal` | Plain white with a large red title | Longer, text-heavy pieces |
+| `filled` | Colour around the edge, white panel inside | Things that should stand out |
+
+In the **A4 newsletter**, `frame` and `filled` articles are drawn inside a
+coloured frame so they catch the eye. They're set in one column and kept
+on one page, so use them for **short items**. For a one-slide framed
+announcement, combine them: `style = frame, short`.
+
+The colours rotate automatically from the IOP palette (dark blue, cerise,
+teal, orange, sky blue, yellow, green).
+
+---
+
+## Committee profiles
+
+One file per person, listed in `issue.tex` like an article (usually under
+`\issuesection{Meet the committee}`):
+
+```latex
+\begin{profile}[
+  photo        = jane.jpg,
+  prefix       = Dr,
+  role         = Treasurer,
+  institution  = University of Somewhere,
+  postnominals = MInstP,
+  tags         = {Senior Research Fellow, Neutrinos, Outreach, She/her},
+]{Jane}{Smith}
+
+A short biography in two or three paragraphs.
+
+\quoteslide{What inspired you to go into HEPP? A one-line answer.}
+
+\end{profile}
+```
+
+Instagram: a profile card in the style of the existing "Introducing"
+posts, then the bio. Newsletter: photo, name, role, tags and bio.
+Profile tags can be any wording.
+
+---
+
+## Tags
+
+Article tags come from a fixed list, so each one always has the same
+colour:
+
+> Annual conference · Save the date · Event report · Prizes ·
+> Call for nominations · Funding call · Committee · Group news · News ·
+> In memoriam · History · Theory · Flavour · Neutrinos · Collider physics ·
+> Detectors · Accelerators · Computing & AI · Astroparticle ·
+> Cosmology & gravity · Outreach · Early career · Policy & funding · CERN
+
+Spell them exactly as above. A tag that isn't on the list still appears
+(in grey) and a warning is written to the log, which catches typos. To add
+a new tag for everyone, add a line to `issue.tex`, e.g.
+`\DefineTag{Masterclasses}{ioporange}`.
+
+---
+
+## The issue file (`issue.tex`)
+
+```latex
+\IssueDate{June 2026}
+\Website{https://www.iop.org/...}{Group website}
+\Instagram{iopheppofficial}
+\FollowNote{Make sure to follow us on Instagram ...}
+
+\makemasthead            % newsletter front page: title, contents, "Follow us!"
+
+\input{articles/editorial}
+\input{articles/annual-conference}
+
+\issuesection{Recent events supported by the HEPP Group}
+\input{articles/workshop-report}
+\input{articles/student-conference}
+\issuesection{}          % end of that group
+
+\input{articles/obituary}
+```
+
+- `\makemasthead` builds the newsletter's front page, including an
+  automatic "Inside this issue" contents list.
+- `\issuesection{...}` adds a section heading in the newsletter; the
+  articles after it are listed under it in the contents.
+
+---
+
+## Photos
+
+- Put photo files (`.jpg` or `.png`) in the issue's `img/` folder and use
+  just the file name, e.g. `image = venue.jpg`.
+- Portrait photos fill the whole Instagram slide; landscape photos run
+  across the slide with the caption underneath. Captions shrink to fit.
+- In the newsletter, a photo that doesn't fit at the bottom of a column
+  moves to the next one, which can leave a gap. To fix that, place the
+  photo at a different point in the newsletter only:
+
+  ```latex
+  \begin{carouselonly}\imageslide[Caption]{photo.jpg}\end{carouselonly}
+  ... later in the text ...
+  \begin{a4only}\imageslide[Caption]{photo.jpg}\end{a4only}
+  ```
+
+  (The Brian Foster article in `issues/2025-12` does this.)
+
+---
+
+## Common problems
+
+| Problem | Fix |
+|---|---|
+| An error mentions `&`, `%`, `$`, `#` or `_` | These characters are special in LaTeX. Type `\&`, `\%`, `\$`, `\#`, `\_` in the text. (Tag names are the exception: write `Computing & AI` as it is.) |
+| Quotation marks look wrong | Type <code>``like this''</code> (two backticks, then two apostrophes), or use the curly quotes “ ” directly. |
+| Date ranges | Use two hyphens for an en dash: `8--10 April`. |
+| Page numbers or "2 / 5" counters look wrong | Run the command a second time. |
+| A warning says a short article doesn't fit on one slide | Shorten the text, or remove `short`. |
+| A photo can't be found | Check it is in `img/` and the name (including `.jpg`) matches exactly. |
+
+When LaTeX stops with an error, the message names the line number in the
+article file; the problem is usually on or just before that line.
+
+---
+
+## For whoever maintains the template
+
+- All design lives in `hepp-newsletter.sty`, with comments in each section.
+  Colours are defined near the top (`\definecolor` lines); the tag list
+  follows them.
+- The IOP palette values come from the swatch page in the group's Canva
+  files; the red (#E42313) and text colour (#232220) were sampled from the
+  same files rather than taken from an official style guide.
+- Fonts: Source Sans Pro (part of standard TeX installations).
