@@ -1,17 +1,32 @@
-# HEPP Newsletter template
+# HEPP Newsletter
 
-This folder produces the IOP High Energy Particle Physics Group newsletter
-in two forms from the **same text**:
+Write each article once, and get both the **A4 newsletter** (PDF) and an
+**Instagram post** for each article.
 
-- **the A4 newsletter** (a PDF to email and put on the website), and
-- **Instagram carousels**: one post per article, as a series of slides.
+## Start here
 
-You write each article once. The template does the layout, colours and
-slide splitting for both versions.
+**Sending something for the newsletter?**
+Use the submission form: open the link the editor gave you, or download
+`form/index.html` and open it in your web browser. Fill it in, click
+**Download**, and send the file to the newsletter editor.
+No LaTeX needed.
+
+**Putting an issue together (the editor)?**
+1. Copy the `template` folder into `issues/` and rename it, e.g. `2026-06`.
+2. Put each article file in `articles/` and its photos in `img/`.
+3. List the articles in `issue.tex`.
+4. Run `pdflatex newsletter.tex` and `pdflatex carousel.tex`, twice each.
+
+The rest of this page explains each step in detail.
+
+---
+
+## About this template
 
 It is written in **LaTeX**, a typesetting system. You don't need to know
 LaTeX to use it: each article is a short text file with a few labelled
-settings at the top, and this guide has examples you can copy.
+settings at the top, and this guide has examples you can copy. The
+template does the layout, colours and slide splitting for both versions.
 
 ---
 
