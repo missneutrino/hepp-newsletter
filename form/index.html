@@ -216,8 +216,19 @@ const TAGS=[["Annual conference","#232996"],["Save the date","#ffcc00",1],["Even
 const CYCLE=[["#232996"],["#990099"],["#009999"],["#ff9900",1],["#0099cc"],["#ffcc00",1],["#99cc33",1]];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-// text -> LaTeX (escape special characters, straight quotes -> LaTeX quotes, number ranges -> en dash)
-const tex=s=>String(s).trim().replace(/\\/g,"\\textbackslash{}").replace(/([&%$#_{}])/g,"\\$1").replace(/~/g,"\\textasciitilde{}").replace(/\^/g,"\\textasciicircum{}").replace(/"([^"]*)"/g,"``$1''").replace(/(\d)\s*[-–]\s*(\d)/g,"$1--$2");
+// text -> LaTeX:
+//   special characters (& % $ # _ { } ~ ^ \) are escaped
+//   "double" -> ``double''   and   'single' -> `single'   (apostrophes are left alone)
+//   number ranges 8-10 -> 8--10 (en dash)
+//   em dashes: — or -- or a spaced " - " -> --- (em dash)
+const tex=s=>String(s).trim()
+  .replace(/\\/g,"\\textbackslash{}").replace(/([&%$#_{}])/g,"\\$1")
+  .replace(/~/g,"\\textasciitilde{}").replace(/\^/g,"\\textasciicircum{}")
+  .replace(/"([^"]*)"/g,"``$1''")
+  .replace(/(^|[\s(\[{`])'/g,"$1`")
+  .replace(/(\d)\s*(?:--|[-–])\s*(\d)/g,"$1\u0001$2")   // mark number ranges first
+  .replace(/—|(?<!-)--(?!-)/g,"---").replace(/ - /g," --- ").replace(/–/g,"--")
+  .replace(/\u0001/g,"--");
 const raw=s=>String(s).trim().replace(/[{},]/g," ");
 const slug=s=>String(s).toLowerCase().normalize("NFKD").replace(/[^\w\s-]/g,"").trim().replace(/[\s_]+/g,"-").replace(/-+/g,"-").slice(0,40)||"article";
 let picked=new Set(), photos=[];   // photos: {file, ext, cap, credit, cover}
