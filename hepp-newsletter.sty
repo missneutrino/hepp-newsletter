@@ -137,7 +137,32 @@
   \hepp@pill{\hepp@tc}{\detokenize{#1}}{\hepp@tf}%
   \hskip 0.35em plus 0.2em\relax
   \global\advance\hepp@tagn\@ne}
+% Profile tags: \hepp@ktags holds \hepp@ktag{colour}{text} items, built
+% from the profile keys (institution, position, experiments, ...).  An
+% empty colour means "rotate through the palette" (the plain tags key).
+\def\hepp@ktags{}\def\hepp@ktaglist{}   % (the list is for the alt-text script)
+\ExplSyntaxOn
+\cs_new_protected:Npn \hepp_add_ktags:nn #1#2
+  { \clist_map_inline:nn {#2}
+      { \tl_gput_right:Nn \hepp@ktags { \hepp@ktag {#1} {##1} }
+        \tl_gput_right:Nn \hepp@ktaglist { ##1, } } }
+\cs_new_eq:NN \hepp@addktags \hepp_add_ktags:nn
+\ExplSyntaxOff
+\newcommand\hepp@ktag[2]{%
+  \if\relax\detokenize{#1}\relax
+    \@tempcntb=\hepp@tagn \divide\@tempcntb 7 \multiply\@tempcntb 7
+    \@tempcntb=-\@tempcntb \advance\@tempcntb\hepp@tagn
+    \edef\hepp@tc{\hepp@cyclecolour{\the\@tempcntb}}%
+  \else\def\hepp@tc{#1}\fi
+  \hepp@setfg{\hepp@tc}\hepp@tf
+  \hepp@pill{\hepp@tc}{\detokenize{#2}}{\hepp@tf}%
+  \hskip 0.35em plus 0.2em\relax
+  \global\advance\hepp@tagn\@ne}
 \newcommand\hepp@showtags{%
+  \ifhepp@freetags\ifx\hepp@ktags\@empty\else
+    {\hepp@tagfont\hepp@tagalign\global\hepp@tagn=\c@hepp@article
+     \hepp@ktags\par}%
+  \fi\fi
   \ifx\hepp@tags\@empty\else
     {\hepp@tagfont\hepp@tagalign\global\hepp@tagn=\c@hepp@article
      \expandafter\hepp@maptags\expandafter{\hepp@tags}\par}%
@@ -185,12 +210,13 @@
   where/.code      = {\def\hepp@a@where{#1}},
   link/.code       = {\def\hepp@a@link{#1}},
   imagepos/.code   = {\def\hepp@a@imgpos{#1}},
+  imagealt/.code   = {\def\hepp@a@imgalt{#1}},
   titleblock/.code = {\def\hepp@a@tb{#1}}}
 \newcommand\hepp@setkeys[1]{%
   \let\hepp@a@style\hepp@defaultstyle
   \def\hepp@a@author{}\def\hepp@a@stand{}\def\hepp@a@full{}%
   \def\hepp@a@when{}\def\hepp@a@where{}\def\hepp@a@link{}%
-  \def\hepp@a@imgpos{centre}\def\hepp@a@tb{bottom}%
+  \def\hepp@a@imgpos{centre}\def\hepp@a@tb{bottom}\def\hepp@a@imgalt{}%
   \hepp@shortfalse\hepp@printonlyfalse\gdef\hepp@forcedcolour{}%
   \pgfkeys{/hepp/article/.cd,#1}}
 \hepp@setkeys{}
@@ -207,22 +233,50 @@
 %  \begin{profile}[photo=..., prefix=Dr, role=..., institution=...,
 %     postnominals=..., tags={free text, ...}]{First}{Last} bio \end{profile}
 % ---------------------------------------------------------------------
+% Tag colours by kind (the order on the card is fixed: institution,
+% position, experiments, research, outside, hobbies, tags, pronouns)
+\def\hepp@kc@institution{iopdarkblue}
+\def\hepp@kc@position{iopcerise}
+\def\hepp@kc@experiments{iopteal}
+\def\hepp@kc@research{iopskyblue}
+\def\hepp@kc@outside{ioporange}
+\def\hepp@kc@hobbies{iopgreen}
+\def\hepp@kc@pronouns{iopyellow}
 \pgfkeys{/hepp/profile/.cd,
   photo/.code        = {\def\hepp@p@photo{#1}},
+  photoalt/.code     = {\def\hepp@p@alt{#1}},
+  position/.code     = {\def\hepp@p@k@position{#1}},
+  experiments/.code  = {\def\hepp@p@k@experiments{#1}},
+  research/.code     = {\def\hepp@p@k@research{#1}},
+  outside/.code      = {\def\hepp@p@k@outside{#1}},
+  hobbies/.code      = {\def\hepp@p@k@hobbies{#1}},
+  pronouns/.code     = {\def\hepp@p@k@pronouns{#1}},
   prefix/.code       = {\def\hepp@p@prefix{#1}},
   role/.code         = {\def\hepp@p@role{#1}},
   institution/.code  = {\def\hepp@p@inst{#1}},
   postnominals/.code = {\def\hepp@p@post{#1}},
-  tags/.code         = {\gdef\hepp@tags{#1}},
+  tags/.code         = {\def\hepp@p@k@tags{#1}},
   colour/.code       = {\gdef\hepp@forcedcolour{#1}}}
+\newcommand\hepp@addkind[2]{% {kind}{colour}: add that kind's tags
+  \edef\hepp@tmpk{\noexpand\hepp@addktags{#2}{\unexpanded
+    \expandafter\expandafter\expandafter{\csname hepp@p@k@#1\endcsname}}}%
+  \hepp@tmpk}
 \newcommand\hepp@setprofilekeys[1]{%
-  \def\hepp@p@photo{}\def\hepp@p@prefix{}\def\hepp@p@role{}%
+  \def\hepp@p@photo{}\def\hepp@p@alt{}\def\hepp@p@prefix{}\def\hepp@p@role{}%
   \def\hepp@p@inst{}\def\hepp@p@post{}\gdef\hepp@tags{}\gdef\hepp@forcedcolour{}%
+  \def\hepp@p@k@position{}\def\hepp@p@k@experiments{}\def\hepp@p@k@research{}%
+  \def\hepp@p@k@outside{}\def\hepp@p@k@hobbies{}\def\hepp@p@k@pronouns{}%
+  \def\hepp@p@k@tags{}\gdef\hepp@ktags{}\gdef\hepp@ktaglist{}%
   \pgfkeys{/hepp/profile/.cd,#1}%
-  \hepp@ifblank\hepp@p@inst{}{% institution becomes the first tag
-    \ifx\hepp@tags\@empty\xdef\hepp@tags{\unexpanded\expandafter{\hepp@p@inst}}%
-    \else\xdef\hepp@tags{\unexpanded\expandafter{\hepp@p@inst},%
-      \unexpanded\expandafter{\hepp@tags}}\fi}}
+  \let\hepp@p@k@institution\hepp@p@inst
+  \hepp@addkind{institution}{\hepp@kc@institution}%
+  \hepp@addkind{position}{\hepp@kc@position}%
+  \hepp@addkind{experiments}{\hepp@kc@experiments}%
+  \hepp@addkind{research}{\hepp@kc@research}%
+  \hepp@addkind{outside}{\hepp@kc@outside}%
+  \hepp@addkind{hobbies}{\hepp@kc@hobbies}%
+  \hepp@addkind{tags}{}%
+  \hepp@addkind{pronouns}{\hepp@kc@pronouns}}
 
 \newcounter{hepp@article}
 \newcommand\hepp@arttitle{}
@@ -295,8 +349,24 @@
         \vspace{0.3em}{\small\textemdash\ #1\par}\fi
     \end{minipage}
   \end{minipage}\par\addvspace{0.6\baselineskip}}
-% \imageslide[caption]{file}: carousel full-slide image; A4 column image
-\NewDocumentCommand\imageslide{O{} m}{\articleimage[#1]{#2}}
+% \questionslide{question}{answer}: like \quoteslide, with the question
+% shown above the answer
+\NewDocumentCommand\questionslide{m m}{%
+  \par\addvspace{0.6\baselineskip}\noindent
+  \begin{minipage}{\linewidth}
+    {\color{heppart}\vrule width 4pt}\hspace{0.8em}%
+    \begin{minipage}{\dimexpr\linewidth-4pt-0.8em\relax}
+      {\small\color{heppred}\bfseries\hepp@nohyph #1\par}\vspace{0.2em}%
+      {\color{heppink}\large\bfseries\hepp@nohyph #2\par}%
+    \end{minipage}
+  \end{minipage}\par\addvspace{0.6\baselineskip}}
+% \imageslide[caption][alt text]{file}: carousel full-slide image; A4
+% column image.  The alt text goes into the Instagram alt-text draft.
+\NewDocumentCommand\imageslide{O{} O{} m}{\articleimage[#1]{#3}}
+% \postcaption{text}: a draft Instagram caption for this post.  Not
+% printed; it goes into the alt-text draft (tools/alt-text.py).
+\newcommand\postcaption[1]{\ifhepp@carousel
+  \immediate\write\hepp@slidelog{Caption \the\c@hepp@article: \detokenize{#1}}\fi}
 
 % Switches used in carousel mode (declared here so TeX can skip the
 % carousel code cleanly in print mode)
@@ -470,7 +540,15 @@
     \ifx\hepp@kind\@empty
       \ifx\hepp@bgstyle\hepp@tmp\ifx\hepp@coverimg\@empty cover\else photocover\fi
       \else\hepp@bgstyle\fi
-    \else\hepp@kind\fi}}
+    \else\hepp@kind\fi}%
+  \ifx\hepp@slidealt\@empty\else
+    \immediate\write\hepp@slidelog{Alt \the\hepp@abspage: \hepp@slidealt}%
+    \global\let\hepp@slidealt\@empty
+  \fi}
+% alt text for the next slide (a detokenized string), from imagealt,
+% photoalt or \imageslide's second [ ]
+\def\hepp@slidealt{}
+\newcommand\hepp@setalt[1]{\hepp@ifblank{#1}{}{\xdef\hepp@slidealt{\detokenize\expandafter{#1}}}}
 \newcommand\hepp@logslide[1]{%
   \write\hepp@slidelog{#1: PDF page \the\hepp@abspage}}
 % after an article's last \clearpage: record its slide count for "n / N"
@@ -637,7 +715,8 @@
     \ifhepp@short
       \hepp@shortslide{#2}{#3}%
     \else
-      \ifx\hepp@coverimg\@empty\else\sbox\hepp@cimgbox{\includegraphics{\hepp@coverimg}}\fi
+      \ifx\hepp@coverimg\@empty\else\sbox\hepp@cimgbox{\includegraphics{\hepp@coverimg}}%
+        \hepp@setalt\hepp@a@imgalt\fi
       \hepp@fullslide{cover}{%
         \hepp@logslide{Article \the\c@hepp@article\space (#2) first slide}%
         \ifx\hepp@coverimg\@empty\hepp@covercontent{#2}%
@@ -673,6 +752,17 @@
       \vspace{1em}{\large\color{\hepp@qm}\bfseries\textemdash\ #1\par}%
     \fi
     \vspace*{\fill}\vspace*{0.3in}}}
+\RenewDocumentCommand\questionslide{m m}{%
+  \hepp@fullslide{quote}{%
+    \ifhepp@quotecol\color{heppartfg}\def\hepp@qm{heppartfg}%
+    \else\color{heppink}\def\hepp@qm{heppred}\fi
+    \vspace*{\fill}
+    {\fontsize{19}{24}\selectfont\bfseries\color{\hepp@qm}\hepp@nohyph #1\par}
+    \vspace{0.1in}
+    {\color{\hepp@qm}\fontsize{120}{100}\selectfont\bfseries\textquotedblleft\par}
+    \vspace{-0.2in}
+    {\fontsize{30}{37}\selectfont\bfseries\hepp@nohyph #2\par}
+    \vspace*{\fill}\vspace*{0.3in}}}
 
 % --- Image slide --------------------------------------------------------------
 %  Portrait/square: the image fills the slide, caption on a colour band.
@@ -704,9 +794,9 @@
       \node[anchor=south west, fill=heppart, inner xsep=0.75in, inner ysep=0.3in]
         at (0,0) {\usebox\hepp@capbox};}%
   \fi}
-\RenewDocumentCommand\imageslide{O{} m}{%
-  \global\setbox\hepp@imgbox=\hbox{\includegraphics{#2}}%
-  \gdef\hepp@imgfile{#2}\gdef\hepp@imgcap{#1}%
+\RenewDocumentCommand\imageslide{O{} O{} m}{%
+  \global\setbox\hepp@imgbox=\hbox{\includegraphics{#3}}%
+  \gdef\hepp@imgfile{#3}\gdef\hepp@imgcap{#1}%
   \global\hepp@caph=\z@
   \ifdim\wd\hepp@imgbox>\ht\hepp@imgbox
     \global\hepp@landscapetrue
@@ -720,7 +810,7 @@
     \hepp@ifblank\hepp@imgcap{}{%
       \hepp@setcaption{\dimexpr0.3\paperheight-0.6in\relax}{\color{heppartfg}\bfseries}}%
   \fi
-  \hepp@fullslide{image}{\null}}
+  \hepp@fullslide{image}{\hepp@setalt{#2}\null}}% alt set after the \clearpage
 
 % --- Committee profile: card like the intro posts, then the bio ------------
 \newsavebox\hepp@pimgbox \newsavebox\hepp@pcolbox \newsavebox\hepp@ptagbox
@@ -767,7 +857,14 @@
   \xglobal\colorlet{hepptint}{\hepp@tmpc!35!white}%
   \clearpage
   \setcounter{page}{1}%
+  % for the alt-text script: the card's name, role and tags
+  \immediate\write\hepp@slidelog{Card \the\c@hepp@article: %
+    \detokenize\expandafter{\hepp@p@prefix}|\detokenize{#2}|\detokenize{#3}|%
+    \detokenize\expandafter{\hepp@p@role}}%
+  \immediate\write\hepp@slidelog{Tags \the\c@hepp@article: %
+    \detokenize\expandafter{\hepp@ktaglist}}%
   \ifx\hepp@p@photo\@empty\else\sbox\hepp@pimgbox{\includegraphics{\hepp@p@photo}}\fi
+  \hepp@setalt\hepp@p@alt
   \sbox\hepp@pcolbox{\parbox[t]{2.15in}{\raggedright
     \hepp@pill{heppred}{Introducing}{white}\par\vspace{10pt}
     \hepp@ifblank\hepp@p@prefix{}{{\fontsize{17}{20}\selectfont\bfseries

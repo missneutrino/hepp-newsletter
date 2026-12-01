@@ -117,6 +117,8 @@ button.act:disabled{opacity:.4;cursor:not-allowed}
         <label for="mainphoto">Photo for the intro slide <span class="hint">JPG or PNG; portrait photos work best</span></label>
         <input type="file" id="mainphoto" accept=".jpg,.jpeg,.png,image/jpeg,image/png">
         <div id="mainphotoinfo"></div>
+        <label for="mainalt">What's in this photo? <span class="hint">one or two lines, for the alt text (read out by screen readers)</span></label>
+        <input type="text" id="mainalt" placeholder="e.g. Jane smiling, standing in front of a detector">
         <label for="files">Other photos <span class="hint">optional: your experiment, you at work, a favourite meme. Each gets its own slide.</span></label>
         <input type="file" id="files" accept=".jpg,.jpeg,.png,image/jpeg,image/png" multiple>
         <p class="warn" id="filewarn" hidden></p>
@@ -166,6 +168,7 @@ button.act:disabled{opacity:.4;cursor:not-allowed}
         <h2>Save your profile</h2>
         <p class="hint" style="margin:0">Download, then send the file to the newsletter editor (or upload it where they asked).</p>
         <p class="warn" id="missing" hidden></p>
+        <p class="hint" id="draftnote" hidden style="margin:4px 0 0">Your answers are saved in this browser, so you can close the page and come back to finish.</p>
         <div class="btns">
           <button type="button" class="act" id="dlzip">Download (.zip with photos)</button>
           <button type="button" class="act ghost" id="dltex">Download profile file only</button>
@@ -199,11 +202,13 @@ const tex=s=>String(s).trim()
   .replace(/(\d)\s*(?:--|[-–])\s*(\d)/g,"$1\u0001$2")
   .replace(/—|(?<!-)--(?!-)/g,"---").replace(/ - /g," --- ").replace(/–/g,"--")
   .replace(/\u0001/g,"--");
+// links and handles: escape the special characters only (no quote/dash changes)
+const texplain=s=>String(s).trim().replace(/\\/g,"\\textbackslash{}").replace(/([&%$#_{}])/g,"\\$1").replace(/~/g,"\\textasciitilde{}").replace(/\^/g,"\\textasciicircum{}");
 // tags are printed as typed, so only remove the characters that would break the file
 const tagtext=s=>String(s).replace(/[{}\\%#]/g," ").replace(/\s+/g," ").trim();
 const oneline=s=>String(s).replace(/\s+/g," ").trim();   // for % comment lines
 const slug=s=>String(s).toLowerCase().normalize("NFKD").replace(/[^\w\s-]/g,"").trim().replace(/[\s_]+/g,"-").replace(/-+/g,"-").slice(0,40)||"profile";
-const FIELDS=["pfirst","plast","pprefix","ppost","prole","pinst","pjob","pexp","presearch","poutside","phobbies","pextra","pronounother","pbio","pinspired","pmetaphor","pmeme","pnotphys","pfact","phandle","porcid","semail"];
+const FIELDS=["mainalt","pfirst","plast","pprefix","ppost","prole","pinst","pjob","pexp","presearch","poutside","phobbies","pextra","pronounother","pbio","pinspired","pmetaphor","pmeme","pnotphys","pfact","phandle","porcid","semail"];
 const v=id=>$(id).value.trim();
 const radio=n=>{const r=document.querySelector(`input[name=${n}]:checked`);return r?r.value:""};
 const paras=t=>t.split(/\n\s*\n/).map(s=>s.trim()).filter(Boolean);
@@ -218,14 +223,28 @@ function pronouns(){
   if(v("pronounother")) p.push(tagtext(v("pronounother")));
   return p;
 }
-// card order: institution(s) first (the template does this), then the rest
-function tagList(){return [...list("pjob"),...list("pexp"),...list("presearch"),...list("poutside"),...list("phobbies"),...list("pextra"),...pronouns()]}
+// keyword kinds, in card order, with their colours (as in hepp-newsletter.sty)
+const KINDS=[["institution","pinst","#232996"],["position","pjob","#990099"],["experiments","pexp","#009999"],["research","presearch","#0099cc"],["outside","poutside","#ff9900",1],["hobbies","phobbies","#99cc33",1],["tags","pextra",null],["pronouns",null,"#ffcc00",1]];
+const kindList=k=>k[1]?list(k[1]):pronouns();
+function allTags(){return KINDS.flatMap(kindList)}
 
 function missing(){
   const m=[];
   if(!radio("consent")) m.push("permission");
   [["pfirst","first name"],["plast","last name"],["prole","role in the HEPP Group"],["pinst","institution"],["pjob","role in academia"],["presearch","research keywords"]].forEach(([id,n])=>{if(!v(id)) m.push(n)});
   return m;
+}
+
+// ---- draft Instagram caption ---------------------------------------------
+function caption(){
+  const full=[v("pprefix"),v("pfirst"),v("plast")].filter(Boolean).join(" ")||"Name";
+  const P=[`Introducing ${tex(full)}, ${tex(v("prole")||"member")} of the IOP HEPP Group committee!`];
+  paras(v("pbio")).forEach(p=>P.push(tex(oneline(p))));
+  const links=[];
+  if(v("phandle")&&!/don't tag/.test(radio("tagme"))) links.push(`Find ${tex(v("pfirst")||"them")} at ${texplain(oneline(v("phandle")))}.`);
+  if(v("porcid")) links.push(`ORCID: ${texplain(oneline(v("porcid")))}`);
+  if(links.length) P.push(links.join(" "));
+  return P.join("\\par\n  ");
 }
 
 // ---- build the profile file ---------------------------------------------
@@ -244,36 +263,36 @@ function buildTex(){
   if(v("phandle")) L.push(`%   Handles / websites: ${oneline(v("phandle"))}`);
   if(radio("tagme")) L.push(`%   Instagram tagging: ${radio("tagme")}`);
   if(v("porcid")) L.push(`%   ORCID / link for the caption: ${oneline(v("porcid"))}`);
-  L.push("%   Line for committee.tex (the committee list):",
+  L.push("%   Line for the issue's committee.tex (the committee list):",
          `%   \\CommitteeMember{${tex(v("prole")||"Role")}}{${tex(full||"Name")}}{${tex(inst.join(", "))}}`,
          "% =====================================================================","");
   const opt=[];
   if(mainPhoto) opt.push(`  photo        = ${mainName()},`);
+  if(mainPhoto&&v("mainalt")) opt.push(`  photoalt     = {${tex(oneline(v("mainalt")))}},`);
   if(v("pprefix")) opt.push(`  prefix       = {${tex(v("pprefix"))}},`);
   if(v("prole")) opt.push(`  role         = {${tex(v("prole"))}},`);
-  if(inst.length) opt.push(`  institution  = {${inst.join(", ")}},`);
   if(v("ppost")) opt.push(`  postnominals = {${tex(v("ppost"))}},`);
-  const tg=tagList();
-  if(tg.length) opt.push(`  tags         = {${tg.join(", ")}},`);
+  KINDS.forEach(k=>{const l=kindList(k);if(l.length) opt.push(`  ${k[0].padEnd(12)} = {${l.join(", ")}},`)});
   L.push(`\\begin{profile}[\n${opt.join("\n")}\n]{${tex(v("pfirst")||"First")}}{${tex(v("plast")||"Last")}}`,"");
   L.push("% ---- bio ----");
   paras(v("pbio")).forEach(p=>L.push(tex(p),""));
-  if(v("pinspired")) L.push(`\\quoteslide{What inspired you to go into HEPP? ${tex(oneline(v("pinspired")))}}`,"");
+  if(v("pinspired")) L.push(`\\questionslide{What inspired you to go into HEPP?}{${tex(oneline(v("pinspired")))}}`,"");
   const qa=[["pmetaphor","My research as a (silly) metaphor"],["pmeme","Favourite physics meme or joke"],["pnotphys","If I weren't a physicist, I'd be\\dots"],["pfact","A fun fact"]];
   qa.forEach(([id,q])=>{if(v(id)){L.push(`\\subhead{${q}}`);paras(v(id)).forEach(p=>L.push(tex(p),""))}});
   photos.forEach((p,i)=>{
-    if(p.desc) L.push(`% Photo description (for the alt text): ${oneline(p.desc)}`);
     const cap=tex([p.cap,p.credit&&("Photo: "+p.credit)].filter(Boolean).join(". "));
-    L.push(`\\imageslide[${cap}]{${photoName(i)}}`,"");
+    L.push(`\\imageslide[${cap}]${p.desc?`[${tex(oneline(p.desc))}]`:""}{${photoName(i)}}`,"");
   });
+  L.push("% ---- draft Instagram caption (not printed; goes into the alt-text draft) ----");
+  L.push(`\\postcaption{${caption()}}`,"");
   L.push("\\end{profile}");
   return L.join("\n");
 }
 
 // ---- preview card -----------------------------------------------------------
 function drawCard(){
-  const tg=[...list("pinst"),...tagList()];
-  const pills=tg.map((t,i)=>{const [c,d]=CYCLE[(i+1)%7];return `<span class="pill${d?" dark":""}" style="background:${c}">${esc(t)}</span>`}).join("");
+  const tg=allTags(); let n=0;
+  const pills=KINDS.flatMap(k=>kindList(k).map(t=>{let c=k[2],d=k[3];if(!c){[c,d]=CYCLE[(n+1)%7]}n++;return `<span class="pill${d?" dark":""}" style="background:${c}">${esc(t)}</span>`})).join("");
   const photo=mainPhoto?`<img src="${mainPhoto.url}" alt="" style="width:100%;height:100%;object-fit:cover;display:block">`:`<div style="background:#d9d4d4;height:100%;display:grid;place-items:center;font-size:12px;color:#5c6370">photo</div>`;
   $("card").innerHTML=`<div style="display:grid;grid-template-columns:40% 1fr;height:100%"><div style="background:#ff9900;padding:14% 0 14% 10%">${photo}</div><div style="padding:10% 8%;display:flex;flex-direction:column;gap:6px"><div class="grp">IOP High Energy<br>Particle Physics Group</div><span class="pill" style="background:#e42313;align-self:start">Introducing</span>${v("pprefix")?`<div style="font-weight:700;font-size:12px;text-transform:uppercase">${esc(v("pprefix"))}</div>`:""}<div style="color:#e42313;font-weight:700;font-size:22px;line-height:1;text-transform:uppercase;overflow-wrap:anywhere">${esc(v("pfirst")||"First")}</div><div style="font-weight:700;font-size:15px;text-transform:uppercase;overflow-wrap:anywhere">${esc(v("plast")||"Last")}</div><div class="pills" style="justify-content:flex-end">${pills}</div><div style="margin-top:auto;text-align:right;color:#e42313">${esc(v("prole"))}</div></div></div>`;
   const w=$("tagwarn"), long=tg.filter(t=>t.split(/\s+/).length>3);
@@ -288,8 +307,9 @@ function photoHTML(){return photos.map((p,i)=>`<div class="photo"><div class="na
 function update(){
   const m=missing(), no=radio("consent")==="no";
   $("missing").hidden=!m.length&&!no;
-  $("missing").textContent=no?"You've said no to the permission question, so there's nothing to send. Change it to Yes if you'd like to go ahead.":m.length?`Still needed: ${m.join(", ")}. You can still download and finish later.`:"";
-  $("dlzip").disabled=$("dltex").disabled=no;
+  $("missing").textContent=no?"You've said no to the permission question, so there's nothing to send. Change it to Yes if you'd like to go ahead.":m.length?`Still needed before you can download: ${m.join(", ")}.`:"";
+  $("draftnote").hidden=no||!m.length;
+  $("dlzip").disabled=$("dltex").disabled=no||m.length>0;
   $("mainphotoinfo").innerHTML=mainPhoto?`<div class="photo"><div class="name">${esc(mainPhoto.file.name)} → img/${esc(mainName())}</div></div>`:"";
   document.querySelectorAll("#photos .name").forEach((el,i)=>{if(photos[i]) el.textContent=`${photos[i].file.name} → img/${photoName(i)}`});
   drawCard(); $("tex").textContent=buildTex(); save();
@@ -339,7 +359,7 @@ $("dlzip").addEventListener("click",async()=>{
   const files=[{name:`articles/${name}.tex`,data:enc.encode(buildTex())}];
   if(mainPhoto) files.push({name:`img/${mainName()}`,data:new Uint8Array(await mainPhoto.file.arrayBuffer())});
   for(let i=0;i<photos.length;i++) files.push({name:`img/${photoName(i)}`,data:new Uint8Array(await photos[i].file.arrayBuffer())});
-  files.push({name:"README.txt",data:enc.encode(`HEPP committee profile: ${name}\n\nPut articles/${name}.tex into the issue's articles folder and the files in img/ into the issue's img folder, then add this line to issue.tex:\n  \\input{articles/${name}}\n\nThe top of the .tex file also has a line to copy into committee.tex.\n`)});
+  files.push({name:"README.txt",data:enc.encode(`HEPP committee profile: ${name}\n\nPut articles/${name}.tex into the issue's articles folder and the files in img/ into the issue's img folder, then add this line to issue.tex:\n  \\input{articles/${name}}\n\nThe top of the .tex file also has a line to copy into the issue's committee.tex.\n`)});
   saveBlob(makeZip(files),`${name}.zip`);
   const n=files.length-2;
   $("status").textContent=`Saved ${name}.zip${n?` with ${n} photo(s)`:""}. Send it to the newsletter editor.`;

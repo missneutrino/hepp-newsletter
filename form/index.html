@@ -129,6 +129,8 @@ button.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
             <div><label for="quote">A quote to feature <span class="hint">optional, gets its own slide</span></label><input type="text" id="quote"></div>
             <div><label for="quoteby">Who said it</label><input type="text" id="quoteby"></div>
           </div>
+          <label for="igcaption">Instagram caption <span class="hint">optional: a draft caption for the post. Not printed.</span></label>
+          <textarea id="igcaption" rows="3"></textarea>
           <label for="boxtitle">A box <span class="hint">optional: key dates, contacts, a short list. Box title:</span></label>
           <input type="text" id="boxtitle" placeholder="e.g. Key dates">
           <label for="boxtext">Box text <span class="hint">one item per line</span></label>
@@ -208,7 +210,7 @@ const tex=s=>String(s).trim()
 const raw=s=>String(s).trim().replace(/[{},]/g," ");
 const slug=s=>String(s).toLowerCase().normalize("NFKD").replace(/[^\w\s-]/g,"").trim().replace(/[\s_]+/g,"-").replace(/-+/g,"-").slice(0,40)||"article";
 let picked=new Set(), photos=[];   // photos: {file, ext, cap, credit, cover}
-const FIELDS=["title","fulltitle","author","standfirst","when","where","link","newtag","body","quote","quoteby","boxtitle","boxtext","sname","semail"];
+const FIELDS=["title","fulltitle","author","standfirst","when","where","link","newtag","body","quote","quoteby","boxtitle","boxtext","igcaption","sname","semail"];
 const v=id=>$(id).value.trim();
 const radio=n=>document.querySelector(`input[name=${n}]:checked`).value;
 const paras=t=>t.split(/\n\s*\n/).map(s=>s.trim()).filter(Boolean);
@@ -217,7 +219,7 @@ function baseName(){return slug(v("title"))}
 function photoName(i){const p=photos[i];return `${baseName()}-${i+1}.${p.ext}`}
 
 function tagHTML(){return TAGS.map(([n,c,d])=>`<button type="button" class="tag${d?" dark":""}" style="background:${c}" aria-pressed="${picked.has(n)}" data-t="${esc(n)}">${esc(n)}</button>`).join("")}
-function photoHTML(){return photos.map((p,i)=>`<div class="photo"><div class="name">${esc(p.file.name)} → img/${esc(photoName(i))}</div><div class="row"><div><label for="pp${i}">Caption</label><input type="text" id="pp${i}" data-i="${i}" data-k="cap" value="${esc(p.cap)}"></div><div><label for="pc${i}">Photo credit</label><input type="text" id="pc${i}" data-i="${i}" data-k="credit" value="${esc(p.credit)}"></div></div><label class="check"><input type="radio" name="cover" data-i="${i}" ${p.cover?"checked":""}> Use as the cover photo</label></div>`).join("")}
+function photoHTML(){return photos.map((p,i)=>`<div class="photo"><div class="name">${esc(p.file.name)} → img/${esc(photoName(i))}</div><div class="row"><div><label for="pp${i}">Caption</label><input type="text" id="pp${i}" data-i="${i}" data-k="cap" value="${esc(p.cap)}"></div><div><label for="pc${i}">Photo credit</label><input type="text" id="pc${i}" data-i="${i}" data-k="credit" value="${esc(p.credit)}"></div></div><label for="pd${i}">What's in the photo? <span class="hint">one or two lines, for the alt text (read out by screen readers)</span></label><input type="text" id="pd${i}" data-i="${i}" data-k="desc" value="${esc(p.desc)}"><label class="check"><input type="radio" name="cover" data-i="${i}" ${p.cover?"checked":""}> Use as the cover photo</label></div>`).join("")}
 
 // ---- build the article file -------------------------------------------
 function buildTex(){
@@ -229,7 +231,8 @@ function buildTex(){
          `% in the issue's img/ folder, and add this line to issue.tex:`,
          `%   \\input{articles/${name}}`,
          "% =====================================================================","");
-  const capOf=p=>tex([p.cap,p.credit&&("Photo: "+p.credit)].filter(Boolean).join(". "));
+  // [caption][description]: the description (for the alt text) is optional
+  const capOf=p=>`[${tex([p.cap,p.credit&&("Photo: "+p.credit)].filter(Boolean).join(". "))}]`+(p.desc?`[${tex(p.desc.replace(/\s+/g," "))}]`:"");
   const cover=photos.findIndex(p=>p.cover);
   const opt=[];
   if(radio("style")!=="block") opt.push(`  style      = ${radio("style")},`);
@@ -242,6 +245,7 @@ function buildTex(){
   if(tg.length) opt.push(`  tags       = {${tg.join(", ")}},${v("newtag")?"   % new tag: the editor adds it with \\DefineTag":""}`);
   if(cover>=0){
     opt.push(`  image      = ${photoName(cover)},`);
+    if(photos[cover].desc) opt.push(`  imagealt   = {${tex(photos[cover].desc.replace(/\s+/g," "))}},`);
     if(radio("imagepos")!=="centre") opt.push(`  imagepos   = ${radio("imagepos")},`);
     if(radio("titleblock")!=="bottom") opt.push(`  titleblock = ${radio("titleblock")},`);
   }
@@ -258,10 +262,11 @@ function buildTex(){
     const m=p.match(/^\[(newsletter|print|a4)[ -]only\]\s*/i);
     L.push(m?`\\begin{a4only}\n${tex(p.slice(m[0].length))}\n\\end{a4only}`:tex(p),"");
     if(i===0&&v("quote")&&slides) L.push(`\\quoteslide${v("quoteby")?`[${tex(v("quoteby"))}]`:""}{${tex(v("quote"))}}`,"");
-    if(i===Math.min(1,ps.length-1)&&slides) rest.forEach(r=>L.push(`\\imageslide[${capOf(photos[r])}]{${photoName(r)}}`,""));
+    if(i===Math.min(1,ps.length-1)&&slides) rest.forEach(r=>L.push(`\\imageslide${capOf(photos[r])}{${photoName(r)}}`,""));
   });
-  if(!ps.length&&slides){ if(v("quote")) L.push(`\\quoteslide${v("quoteby")?`[${tex(v("quoteby"))}]`:""}{${tex(v("quote"))}}`,""); rest.forEach(r=>L.push(`\\imageslide[${capOf(photos[r])}]{${photoName(r)}}`,"")); }
+  if(!ps.length&&slides){ if(v("quote")) L.push(`\\quoteslide${v("quoteby")?`[${tex(v("quoteby"))}]`:""}{${tex(v("quote"))}}`,""); rest.forEach(r=>L.push(`\\imageslide${capOf(photos[r])}{${photoName(r)}}`,"")); }
   box();
+  if(v("igcaption")&&k!=="a4only") L.push("% ---- draft Instagram caption (not printed; goes into the alt-text draft) ----",`\\postcaption{${paras(v("igcaption")).map(tex).join("\\par\n  ")}}`,"");
   L.push("\\end{article}");
   return L.join("\n");
 }
@@ -303,7 +308,7 @@ $("files").addEventListener("change",e=>{
   for(const file of e.target.files){
     const ext=(file.name.split(".").pop()||"").toLowerCase();
     if(!["jpg","jpeg","png"].includes(ext)){bad.push(file.name);continue}
-    photos.push({file,ext:ext==="jpeg"?"jpg":ext,cap:"",credit:"",cover:false});
+    photos.push({file,ext:ext==="jpeg"?"jpg":ext,cap:"",credit:"",desc:"",cover:false});
   }
   $("filewarn").hidden=!bad.length; $("filewarn").textContent=bad.length?`Not added (please convert to JPG or PNG): ${bad.join(", ")}`:"";
   e.target.value=""; $("photos").innerHTML=photoHTML(); update();

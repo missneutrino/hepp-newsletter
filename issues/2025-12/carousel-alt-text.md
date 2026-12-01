@@ -1,6 +1,6 @@
 # Alt text for the Instagram posts
 
-Drafted from `carousel.pdf`. Read it through before posting, and replace each **[Describe the photo]** with a short description of the photo.
+Drafted from `carousel.pdf`. Read it through before posting, and replace any **[Describe the photo]** with a short description of the photo.
 
 ## Annual APP and HEPP Conference
 

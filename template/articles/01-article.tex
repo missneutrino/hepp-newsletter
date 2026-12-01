@@ -17,6 +17,7 @@
   where      = {Venue, City},
   link       = {https://indico.global/},   % shown in the A4 newsletter only
   % image   = cover-photo.jpg,       % photo for the Instagram cover (in img/)
+  % imagealt = {What the cover photo shows},  % description for the alt text
   % imagepos = bottom,               % cover photo cropped? keep top, centre or bottom
   % titleblock = top,                % colour block at the top of the cover photo
   % fulltitle = {A longer title for the A4 newsletter},
@@ -47,11 +48,16 @@ Event: Day Month
 \quoteslide[Speaker Name]{A quotation that gets a slide of its own.}
 
 % A photo from img/.  Instagram: a full slide.  A4: in the column.
-\imageslide[Caption. Photo: credit]{example-image-a}
+% The second [ ] (optional) describes the photo for the alt text.
+\imageslide[Caption. Photo: credit][What the photo shows]{example-image-a}
 
 % Text for the A4 newsletter only (not on Instagram):
 \begin{a4only}
 A paragraph that appears in the A4 newsletter but not on Instagram.
 \end{a4only}
+
+% A draft Instagram caption (optional; not printed).  It is added to the
+% alt-text draft made by tools/alt-text.py.
+% \postcaption{Caption text for the Instagram post.}
 
 \end{article}

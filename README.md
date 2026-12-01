@@ -53,7 +53,6 @@ template does the layout, colours and slide splitting for both versions.
 | `issues/2025-12/` | The December 2025 newsletter, as a complete worked example. |
 | `form/index.html` | A fill-in form for articles and notices. It produces a ready-made article file. |
 | `form/profile.html` | A fill-in form for committee profiles. |
-| `committee.tex` | The committee list printed in the newsletter. Shared by every issue: update it when the committee changes. |
 | `tools/alt-text.py` | Drafts alt text for the Instagram slides (see "Alt text"). |
 | `docs/images/` | The pictures used in this README. |
 
@@ -64,6 +63,7 @@ Inside an issue folder:
 | `issue.tex` | The issue's date, links, and the list of articles in order. |
 | `articles/` | One file per article. |
 | `img/` | The photos for this issue. |
+| `committee.tex` | The committee list for this issue (see "The committee list"). |
 | `newsletter.tex` | Makes the A4 newsletter. You don't need to edit it. |
 | `carousel.tex` | Makes the Instagram slides. You don't need to edit it, except to change the default style. |
 
@@ -91,7 +91,8 @@ command line).
    of the examples and change it). Put photos in `img/`.
 4. **List the articles in `issue.tex`**, in the order you want, one line
    each: `\input{articles/my-article}` (no `.tex` at the end). If the
-   committee has changed, also update `committee.tex` in the main folder.
+   committee list is in the issue, copy `committee.tex` from the previous
+   issue's folder and update it if the committee has changed.
 5. **Build the PDFs.** In that issue folder, run these commands, **each
    twice** (the second run fills in page numbers and slide counts):
 
@@ -133,8 +134,10 @@ Contributors:
 
 1. choose what they're sending (article, short notice, or newsletter-only)
    and the look,
-2. fill in the fields (title, text, event details, tags, a quote, a box),
-3. add their photos and captions,
+2. fill in the fields (title, text, event details, tags, a quote, a box,
+   and optionally a draft Instagram caption),
+3. add their photos, with a caption and a short description of each (the
+   description is used for the alt text),
 4. click **Download (.zip with photos)** and upload the zip wherever the
    editor asked (e.g. a shared folder or email).
 
@@ -158,25 +161,32 @@ member's profile:
 
 ![The committee profile form: questions on the left, a live preview of the Instagram intro card on the right with the photo, name and coloured keyword tags](docs/images/profile-form.png)
 
-- **Permission** to use the details and photos (if someone answers No,
-  the download buttons are switched off).
+- **Permission** to use the details and photos. If someone answers No,
+  the download buttons are switched off. They also stay off until every
+  question marked * is answered; answers are saved in the browser, so
+  people can close the page and finish later.
 - **Name and role** in the HEPP Group.
 - **Keywords for the intro card**, asked one kind at a time:
   institution(s), job title, experiments, research keywords, work outside
-  research, hobbies and pronouns. Each keyword becomes a coloured tag on
-  the card. The form warns if there are more than about 15 tags, or if a
+  research, hobbies and pronouns. Each keyword becomes a tag on the card,
+  coloured by kind (for example, all research keywords are sky blue). The
+  form warns if there are more than about 15 tags, or if a
   tag is longer than three words.
 - **Photos**: one for the intro card, plus any others (each gets its own
   slide), with a description of each for the alt text.
 - **A bit more about you** (optional): a bio, and short answers to prompts
-  such as "What inspired you to go into HEPP?". These become the slides
-  after the card and the bio in the newsletter.
+  such as "What inspired you to go into HEPP?" (which gets a slide of its
+  own, with the question above the answer). These become the slides after
+  the card and the bio in the newsletter.
 - **Links and tagging** (optional): handles, ORCID, and whether they're
   happy to be tagged on Instagram. These are written into the file as
   notes for the editor and aren't printed.
 
-The top of the downloaded file also has a ready-made line to copy into
-`committee.tex` (see "The committee list").
+The file also contains a **draft Instagram caption** (the bio, plus the
+handles and ORCID if given; a handle is left out if the person said not
+to tag them). It isn't printed: it appears in the alt-text draft (see
+"Alt text for the Instagram posts"). The top of the file has a ready-made
+line to copy into the issue's `committee.tex` (see "The committee list").
 
 **Putting the form online:** if this folder is on GitHub, turn on GitHub
 Pages for the repository (Settings → Pages) and the form will be at
@@ -184,7 +194,9 @@ Pages for the repository (Settings → Pages) and the form will be at
 `https://<account>.github.io/<repository>/form/profile.html`.
 
 > If the tag list in `hepp-newsletter.sty` changes, update the matching
-> list near the top of the script in `form/index.html`. The quotation-mark
+> list near the top of the script in `form/index.html`. The profile tag
+> colours are listed in both `hepp-newsletter.sty` (`\hepp@kc@...`) and
+> `form/profile.html` (`KINDS`); keep those in step too. The quotation-mark
 > and dash conversion is in both forms (`tex=` near the top of each
 > script); keep the two in step if you change it.
 
@@ -228,6 +240,7 @@ A second paragraph.
 | `image` | A photo file from `img/`. The Instagram cover becomes this photo with the title on a colour block; the newsletter shows it under the title. |
 | `imagepos` | For the cover photo: if it has to be cropped, keep the `top`, `centre` (default) or `bottom` part. |
 | `titleblock` | For the cover photo: put the colour block with the title at the `bottom` (default) or `top`. |
+| `imagealt` | A short description of the cover photo, used in the alt-text draft. |
 | `fulltitle` | For long titles: the newsletter uses this full title, Instagram uses the short one. |
 | `short` | Puts the whole Instagram post on **one slide**. For brief notices. |
 | `a4only` | No Instagram post at all (for example, the editorial or an obituary). |
@@ -240,7 +253,9 @@ A second paragraph.
 | `\subhead{Results}` | A red subheading. |
 | `\begin{infobox}[Key dates] ... \end{infobox}` | A shaded box with an optional title. Good for dates, contacts, action lists. |
 | `\quoteslide[Jane Smith]{A memorable quote.}` | Instagram: a slide with just the quote. Newsletter: a highlighted quote in the text. |
-| `\imageslide[Caption. Photo: credit]{photo.jpg}` | Instagram: a full-slide photo with its caption. Newsletter: the photo in the column. |
+| `\questionslide{The question?}{The answer.}` | Like a quote slide, with the question in smaller text above the answer. |
+| `\imageslide[Caption. Photo: credit][Description]{photo.jpg}` | Instagram: a full-slide photo with its caption. Newsletter: the photo in the column. The second `[ ]` is optional: a short description of the photo for the alt-text draft. |
+| `\postcaption{Caption text.}` | A draft Instagram caption for the post. Not printed anywhere; it appears in the alt-text draft. |
 | `\begin{a4only} ... \end{a4only}` | Text that appears in the newsletter but **not** on Instagram (use it to shorten long articles). |
 | `\begin{carouselonly} ... \end{carouselonly}` | The opposite: Instagram only. |
 
@@ -288,16 +303,24 @@ listed in `issue.tex` like an article (usually under
 ```latex
 \begin{profile}[
   photo        = jane.jpg,
+  photoalt     = {Jane smiling, standing in front of a detector},
   prefix       = Dr,
   role         = Treasurer,
-  institution  = University of Somewhere,
   postnominals = MInstP,
-  tags         = {Senior Research Fellow, Neutrinos, Outreach, She/her},
+  institution  = {University of Somewhere},
+  position     = {Senior research fellow},
+  experiments  = {LHCb},
+  research     = {Flavour, B physics},
+  outside      = {Outreach},
+  hobbies      = {Running},
+  pronouns     = {she/her},
 ]{Jane}{Smith}
 
 A short biography in two or three paragraphs.
 
-\quoteslide{What inspired you to go into HEPP? A one-line answer.}
+\questionslide{What inspired you to go into HEPP?}{A one-line answer.}
+
+\postcaption{Introducing Dr Jane Smith, Treasurer of the IOP HEPP Group committee!}
 
 \end{profile}
 ```
@@ -306,8 +329,23 @@ A short biography in two or three paragraphs.
 
 Instagram: a profile card in the style of the existing "Introducing"
 posts, then the bio. Newsletter: photo (cropped to 4:5), name, role, tags
-and bio. Profile tags can be any wording; the institution is always shown
-as the first tag. About 15 short tags fit on the Instagram card.
+and bio.
+
+The keywords can be any wording. Each kind has its own colour, and they
+always appear in this order, whatever order you type them in:
+
+| Setting | Colour |
+|---|---|
+| `institution` | dark blue |
+| `position` | cerise |
+| `experiments` | teal |
+| `research` | sky blue |
+| `outside` (work outside research) | orange |
+| `hobbies` | green |
+| `tags` (anything else) | rotating colours |
+| `pronouns` | yellow |
+
+Delete any you don't need. About 15 short tags fit on the Instagram card.
 
 ---
 
@@ -317,8 +355,11 @@ The newsletter can include a list of the whole committee: role, name and
 institution, in a shaded box. It appears in the A4 newsletter only, and
 in the contents.
 
-The names live in **`committee.tex`** in the main folder, which every
-issue shares, so you only update it when the committee changes:
+The names live in **`committee.tex`** in the issue folder. Each issue
+keeps its own copy, so rebuilding an old issue still shows the committee
+at the time. For a new issue, copy `committee.tex` from the previous
+issue (the blank template has one with placeholder names) and update it
+if the committee has changed:
 
 ```latex
 \CommitteeMember{Chair}{Prof Jane Smith}{University of Somewhere}
@@ -337,9 +378,6 @@ the end):
 Put them at the end of `issue.tex` for the list at the back of the
 newsletter, or just after `\makemasthead` for the list at the front. For
 a different heading, write e.g. `\committeelist[Your committee]`.
-
-> Rebuilding an older issue uses the current `committee.tex`. Keep the
-> PDFs of past issues if you need them to show the committee at the time.
 
 ---
 
@@ -428,11 +466,18 @@ python3 ../../tools/alt-text.py
 
 It writes `carousel-alt-text.md`: one section per post, with draft alt
 text for every slide in posting order. The text on each slide is copied
-in, and tags are listed properly. **Photos can't be described
-automatically**: each photo slide says *[Describe the photo]* next to its
-caption, so replace that with a short description. Read the draft through
-before posting, and check the length against Instagram's current limit
-for alt text.
+in, and tags are listed properly.
+
+- **Photos:** if the article describes a photo (`imagealt` for the cover,
+  `photoalt` for a profile photo, or the second `[ ]` of `\imageslide`),
+  that description is used. Otherwise the slide says *[Describe the
+  photo]*, so replace that with a short description. Both forms ask for
+  these descriptions.
+- **Captions:** if the article has a `\postcaption`, the draft caption is
+  shown at the top of its post.
+
+Read the draft through before posting, and check the length against
+Instagram's current limit for alt text.
 
 It needs Python 3 and the `pdftotext` program, which comes with Poppler
 (the same toolkit as `pdftoppm` above).
