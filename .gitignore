@@ -1,0 +1,11 @@
+# LaTeX build files
+*.aux
+*.log
+*.out
+*.toc
+*.synctex.gz
+*.fdb_latexmk
+*.fls
+*-slides.txt
+# built PDFs of the blank template
+template/*.pdf
