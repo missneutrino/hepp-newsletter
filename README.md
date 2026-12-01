@@ -19,6 +19,17 @@ No LaTeX needed.
 
 The rest of this page explains each step in detail.
 
+## What it looks like
+
+The A4 newsletter (first pages of the December 2025 issue):
+
+![Three pages of the A4 newsletter: a red masthead with the contents list, then articles with titles, coloured tags, photos and two columns of text](docs/images/a4-newsletter.png)
+
+One article as an Instagram post: a cover, the text split across slides,
+a quote slide and a closing slide:
+
+![Seven Instagram slides for the YTF25 report: a photo cover with the title on a blue block, four text slides, a blue quote slide, and a closing slide saying "Read the full newsletter, link in bio"](docs/images/carousel-example.png)
+
 ---
 
 ## About this template
@@ -38,6 +49,8 @@ template does the layout, colours and slide splitting for both versions.
 | `template/` | A blank issue. **Copy this folder to start a new issue.** |
 | `issues/2025-12/` | The December 2025 newsletter, as a complete worked example. |
 | `form/index.html` | A fill-in form for contributors (and the editor) that produces a ready-made article file. |
+| `tools/alt-text.py` | Drafts alt text for the Instagram slides (see "Alt text"). |
+| `docs/images/` | The pictures used in this README. |
 
 Inside an issue folder:
 
@@ -92,6 +105,12 @@ command line).
    pdftoppm -png -r 180 carousel.pdf slide
    ```
 
+7. **Draft the alt text** for the posts (optional; see "Alt text" below):
+
+   ```
+   python3 ../../tools/alt-text.py
+   ```
+
 Each article is meant to be posted as its own carousel. Every carousel
 ends with a "Read the full newsletter / Link in bio" slide.
 
@@ -100,7 +119,11 @@ ends with a "Read the full newsletter / Link in bio" slide.
 ## The submission form (for contributors who don't use LaTeX)
 
 `form/index.html` is a web page. Open it in any browser (double-click the
-file), or put it online (see below). Contributors:
+file), or put it online (see below).
+
+![The submission form: fields on the left, a live preview of the Instagram cover on the right](docs/images/submission-form.png)
+
+Contributors:
 
 1. choose what they're sending (article, short notice, newsletter-only,
    or committee profile) and the look,
@@ -163,6 +186,8 @@ A second paragraph.
 | `when`, `where` | Event date and place. Shown on the Instagram cover and in a box in the newsletter. |
 | `link` | An event or Indico link. Appears in the newsletter only (links can't be clicked on Instagram). |
 | `image` | A photo file from `img/`. The Instagram cover becomes this photo with the title on a colour block; the newsletter shows it under the title. |
+| `imagepos` | For the cover photo: if it has to be cropped, keep the `top`, `centre` (default) or `bottom` part. |
+| `titleblock` | For the cover photo: put the colour block with the title at the `bottom` (default) or `top`. |
 | `fulltitle` | For long titles: the newsletter uses this full title, Instagram uses the short one. |
 | `short` | Puts the whole Instagram post on **one slide**. For brief notices. |
 | `a4only` | No Instagram post at all (for example, the editorial or an obituary). |
@@ -181,6 +206,7 @@ A second paragraph.
 
 **How Instagram slides are split:** the text is broken between paragraphs,
 so a paragraph is never cut in half unless it's longer than a whole slide.
+The text on each slide is centred vertically, and words aren't hyphenated.
 Footnotes and links are left out automatically. Aim for **at most about 20
 slides** per post; use `a4only` to trim long articles.
 
@@ -197,6 +223,10 @@ article doesn't say, it uses the default (`block`, set in `carousel.tex`).
 | `frame` | White, inside a thin coloured frame | Announcements, notices |
 | `minimal` | Plain white with a large red title | Longer, text-heavy pieces |
 | `filled` | Colour around the edge, white panel inside | Things that should stand out |
+
+![Article covers in the four styles: block (colour block behind the title), frame (thin coloured frame), filled (colour around a white panel) and minimal (plain white, red title)](docs/images/styles-covers.png)
+
+![Quote slides in the block, filled and minimal styles, and a one-slide notice in the filled style](docs/images/styles-other.png)
 
 In the **A4 newsletter**, `frame` and `filled` articles are drawn inside a
 coloured frame so they catch the eye. They're set in one column and kept
@@ -229,6 +259,8 @@ A short biography in two or three paragraphs.
 
 \end{profile}
 ```
+
+![A committee profile card: a coloured band with the photo, an "Introducing" label, the name in red and capitals, coloured tags, and the role at the bottom](docs/images/profile-card.png)
 
 Instagram: a profile card in the style of the existing "Introducing"
 posts, then the bio. Newsletter: photo, name, role, tags and bio.
@@ -288,6 +320,12 @@ a new tag for everyone, add a line to `issue.tex`, e.g.
   just the file name, e.g. `image = venue.jpg`.
 - Portrait photos fill the whole Instagram slide; landscape photos run
   across the slide with the caption underneath. Captions shrink to fit.
+- **Cover photos** fill the part of the cover not taken up by the colour
+  block. If the photo has to be cropped, `imagepos` chooses which part to
+  keep, and `titleblock = top` moves the colour block to the top:
+
+  ![The same photo cover four ways: default, imagepos = bottom, titleblock = top, and both together](docs/images/photo-covers.png)
+
 - In the newsletter, a photo that doesn't fit at the bottom of a column
   moves to the next one, which can leave a gap. To fix that, place the
   photo at a different point in the newsletter only:
@@ -299,6 +337,28 @@ a new tag for everyone, add a line to `issue.tex`, e.g.
   ```
 
   (The Brian Foster article in `issues/2025-12` does this.)
+
+---
+
+## Alt text for the Instagram posts
+
+Alt text describes each image for people using screen readers. After
+building the carousels, run this in the issue folder:
+
+```
+python3 ../../tools/alt-text.py
+```
+
+It writes `carousel-alt-text.md`: one section per post, with draft alt
+text for every slide in posting order. The text on each slide is copied
+in, and tags are listed properly. **Photos can't be described
+automatically**: each photo slide says *[Describe the photo]* next to its
+caption, so replace that with a short description. Read the draft through
+before posting, and check the length against Instagram's current limit
+for alt text.
+
+It needs Python 3 and the `pdftotext` program, which comes with Poppler
+(the same toolkit as `pdftoppm` above).
 
 ---
 

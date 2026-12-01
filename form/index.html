@@ -165,6 +165,19 @@ button.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
         <input type="file" id="files" accept=".jpg,.jpeg,.png,image/jpeg,image/png" multiple>
         <p class="warn" id="filewarn" hidden></p>
         <div id="photos"></div>
+        <div id="coveropts" hidden>
+          <label>Cover photo: if it has to be cropped, keep the</label>
+          <div class="choices">
+            <label><input type="radio" name="imagepos" value="centre" checked>Middle</label>
+            <label><input type="radio" name="imagepos" value="top">Top</label>
+            <label><input type="radio" name="imagepos" value="bottom">Bottom</label>
+          </div>
+          <label>Title block on the cover photo</label>
+          <div class="choices">
+            <label><input type="radio" name="titleblock" value="bottom" checked>Bottom</label>
+            <label><input type="radio" name="titleblock" value="top">Top</label>
+          </div>
+        </div>
       </fieldset>
 
       <fieldset>
@@ -256,7 +269,11 @@ function buildTex(){
   if(v("standfirst")) opt.push(`  standfirst = {${tex(v("standfirst"))}},`);
   const tg=[...picked]; if(v("newtag")) tg.push(raw(v("newtag")));
   if(tg.length) opt.push(`  tags       = {${tg.join(", ")}},${v("newtag")?"   % new tag: the editor adds it with \\DefineTag":""}`);
-  if(cover>=0) opt.push(`  image      = ${photoName(cover)},`);
+  if(cover>=0){
+    opt.push(`  image      = ${photoName(cover)},`);
+    if(radio("imagepos")!=="centre") opt.push(`  imagepos   = ${radio("imagepos")},`);
+    if(radio("titleblock")!=="bottom") opt.push(`  titleblock = ${radio("titleblock")},`);
+  }
   if(v("when")) opt.push(`  when       = {${tex(v("when"))}},`);
   if(v("where")) opt.push(`  where      = {${tex(v("where"))}},`);
   if(v("link")) opt.push(`  link       = {${v("link").replace(/([%#])/g,"\\$1")}},`);
@@ -308,11 +325,12 @@ function update(){
   const k=radio("kind");
   $("articleFields").hidden=k==="profile"; $("profileFields").hidden=k!=="profile";
   $("longwarn").hidden=v("title").split(/\s+/).filter(Boolean).length<=8;
+  $("coveropts").hidden=!(k!=="profile"&&photos.some(p=>p.cover));
   document.querySelectorAll(".photo .name").forEach((el,i)=>{if(photos[i]) el.textContent=`${photos[i].file.name} → img/${photoName(i)}`});
   drawCard(); $("tex").textContent=buildTex(); save();
 }
-function save(){try{const s={kind:radio("kind"),style:radio("style"),picked:[...picked]};FIELDS.forEach(f=>s[f]=$(f).value);localStorage.setItem("hepp-form",JSON.stringify(s))}catch(e){}}
-function load(){try{const s=JSON.parse(localStorage.getItem("hepp-form")||"null");if(!s)return;FIELDS.forEach(f=>{if(s[f]!=null)$(f).value=s[f]});for(const n of["kind","style"]){const r=document.querySelector(`input[name=${n}][value=${s[n]}]`);if(r)r.checked=true}picked=new Set(s.picked||[])}catch(e){}}
+function save(){try{const s={kind:radio("kind"),style:radio("style"),imagepos:radio("imagepos"),titleblock:radio("titleblock"),picked:[...picked]};FIELDS.forEach(f=>s[f]=$(f).value);localStorage.setItem("hepp-form",JSON.stringify(s))}catch(e){}}
+function load(){try{const s=JSON.parse(localStorage.getItem("hepp-form")||"null");if(!s)return;FIELDS.forEach(f=>{if(s[f]!=null)$(f).value=s[f]});for(const n of["kind","style","imagepos","titleblock"]){const r=document.querySelector(`input[name=${n}][value=${s[n]}]`);if(r)r.checked=true}picked=new Set(s.picked||[])}catch(e){}}
 
 $("tags").addEventListener("click",e=>{const b=e.target.closest(".tag");if(!b)return;const t=b.dataset.t;picked.has(t)?picked.delete(t):picked.add(t);b.setAttribute("aria-pressed",picked.has(t));update()});
 $("files").addEventListener("change",e=>{
@@ -357,7 +375,7 @@ $("dlzip").addEventListener("click",async()=>{
   saveBlob(makeZip(files),`${name}.zip`);
   $("status").textContent=`Saved ${name}.zip${photos.length?` with ${photos.length} photo(s)`:""}. Upload it where the editor asked.`;
 });
-$("reset").addEventListener("click",()=>{FIELDS.forEach(f=>$(f).value="");picked=new Set();photos=[];document.querySelector("input[name=kind][value=article]").checked=true;document.querySelector("input[name=style][value=block]").checked=true;$("tags").innerHTML=tagHTML();$("photos").innerHTML="";update();$("status").textContent="Cleared."});
+$("reset").addEventListener("click",()=>{FIELDS.forEach(f=>$(f).value="");picked=new Set();photos=[];document.querySelector("input[name=kind][value=article]").checked=true;document.querySelector("input[name=style][value=block]").checked=true;document.querySelector("input[name=imagepos][value=centre]").checked=true;document.querySelector("input[name=titleblock][value=bottom]").checked=true;$("tags").innerHTML=tagHTML();$("photos").innerHTML="";update();$("status").textContent="Cleared."});
 
 load(); $("tags").innerHTML=tagHTML(); update();
 }

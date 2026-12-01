@@ -167,7 +167,7 @@
 %  Article options:
 %  \begin{article}[style=..., author=..., standfirst=..., tags={A, B},
 %     when=..., where=..., link=..., image=file, fulltitle=..., colour=...,
-%     short, a4only]{Title}
+%     imagepos=top|centre|bottom, titleblock=top|bottom, short, a4only]{Title}
 % ---------------------------------------------------------------------
 \newif\ifhepp@short \newif\ifhepp@printonly
 \def\hepp@coverimg{}\newsavebox\hepp@cimgbox
@@ -183,11 +183,14 @@
   a4only/.code     = {\hepp@printonlytrue},
   when/.code       = {\def\hepp@a@when{#1}},
   where/.code      = {\def\hepp@a@where{#1}},
-  link/.code       = {\def\hepp@a@link{#1}}}
+  link/.code       = {\def\hepp@a@link{#1}},
+  imagepos/.code   = {\def\hepp@a@imgpos{#1}},
+  titleblock/.code = {\def\hepp@a@tb{#1}}}
 \newcommand\hepp@setkeys[1]{%
   \let\hepp@a@style\hepp@defaultstyle
   \def\hepp@a@author{}\def\hepp@a@stand{}\def\hepp@a@full{}%
   \def\hepp@a@when{}\def\hepp@a@where{}\def\hepp@a@link{}%
+  \def\hepp@a@imgpos{centre}\def\hepp@a@tb{bottom}%
   \hepp@shortfalse\hepp@printonlyfalse\gdef\hepp@forcedcolour{}%
   \pgfkeys{/hepp/article/.cd,#1}}
 \hepp@setkeys{}
@@ -235,7 +238,7 @@
 % \subhead{Text}
 \newcommand\subhead[1]{%
   \par\addvspace{0.8\baselineskip}%
-  {\color{heppred}\bfseries\large\hepp@nohyph #1\par}%
+  {\color{heppred}\bfseries\large\hepp@nohyph\interlinepenalty=10000 #1\par}% never split
   \nobreak\vspace{0.2\baselineskip}\@afterheading}
 
 % \begin{infobox}[Title] ... \end{infobox}  -- tinted box, never split
@@ -289,20 +292,22 @@
 \renewcommand\small{\fontsize{13}{17}\selectfont}
 \renewcommand\large{\fontsize{21}{26}\selectfont}
 \renewcommand\Large{\fontsize{26}{31}\selectfont}
-\AtBeginDocument{\normalsize\color{heppink}\RaggedRight}
+\AtBeginDocument{\normalsize\color{heppink}\raggedright
+  \hyphenpenalty=10000 \exhyphenpenalty=10000}   % no hyphenation on slides
 \setlength\parindent{0pt}
 \setlength\parskip{0.7em plus 0.1em}
-\hfuzz=0.5pt \vfuzz=1pt \emergencystretch=2em
+\hfuzz=0.5pt \vfuzz=2.5pt \emergencystretch=2em
 \newcommand\hepp@imgmaxheight{0.5\textheight}
 
 % Slides break between paragraphs; a paragraph is split only if it is
 % longer than a whole slide.  (Every slide looks "good" to TeX thanks to
 % the fil stretch in \topskip, so the cheapest break -- between
 % paragraphs, penalty 0 -- always wins over one inside a paragraph,
-% penalty 5000.  The fill stretch at the bottom keeps text top-aligned.)
+% penalty 5000.)  Equal fill stretch above and below centres the text
+% vertically on each slide.
 \setlength\topskip{20pt plus 1fil}
+\def\@texttop{\vskip\z@\@plus 1fill}
 \def\@textbottom{\vskip\z@\@plus 1fill}
-\let\@texttop\relax
 \interlinepenalty=5000
 \clubpenalty=10000 \widowpenalty=10000 \brokenpenalty=10000
 
@@ -358,10 +363,18 @@
         \hepp@white\hepp@frame{heppart}\or
         \hepp@white\or
         \hepp@panel\fi
-    \else % photo cover
-      \hepp@fillpage\hepp@cimgbox\hepp@coverimg
-      \fill[heppart] (0,0) rectangle ([yshift=\hepp@blockh]1,0);
-      \fill[heppred] ([yshift=\hepp@blockh]0,0) rectangle ([yshift=\hepp@blockhb]1,0);
+    \else % photo cover: the photo fills the area not covered by the block
+      \ifnum\hepp@tbtop=1
+        \fill[heppart] ([yshift=-\hepp@blockh]0,1) rectangle (1,1);
+        \fill[heppred] ([yshift=-\hepp@blockhb]0,1) rectangle ([yshift=-\hepp@blockh]1,1);
+        \hepp@fillrect\hepp@cimgbox\hepp@coverimg
+          {\z@}{\dimexpr\paperheight-\hepp@blockhb\relax}{\hepp@posnum}%
+      \else
+        \hepp@fillrect\hepp@cimgbox\hepp@coverimg
+          {\hepp@blockhb}{\dimexpr\paperheight-\hepp@blockhb\relax}{\hepp@posnum}%
+        \fill[heppart] (0,0) rectangle ([yshift=\hepp@blockh]1,0);
+        \fill[heppred] ([yshift=\hepp@blockh]0,0) rectangle ([yshift=\hepp@blockhb]1,0);
+      \fi
     \fi
   \fi
   \def\hepp@tmp{closing}\ifx\hepp@bgstyle\hepp@tmp
@@ -376,17 +389,29 @@
   \def\hepp@tmp{profile}\ifx\hepp@bgstyle\hepp@tmp \hepp@drawprofile\fi}
 \AddToShipoutPictureBG{\hepp@canvas{\hepp@drawbg}}
 
-% fill the whole slide with an image, cropped to cover:  {box}{file}
-\newcommand\hepp@fillpage[2]{%
+% Fill a full-width strip of the slide with an image, cropped to cover it.
+% {box}{file}{strip bottom}{strip height}{which part to keep: 0 top,
+% 1 centre, 2 bottom -- used when the image is taller than the strip}
+\newlength\hepp@ry \newlength\hepp@rh \newlength\hepp@rtop \newlength\hepp@rmid
+\newcommand\hepp@fillrect[5]{%
+  \global\hepp@ry=#3\relax \global\hepp@rh=#4\relax
+  \global\hepp@rtop=\dimexpr\hepp@ry+\hepp@rh\relax
+  \global\hepp@rmid=\dimexpr\hepp@ry+\hepp@rh/2\relax
   \begin{scope}
-    \clip (0,0) rectangle (1,1);
+    \clip ([yshift=\hepp@ry]0,0) rectangle ([yshift=\hepp@rtop]1,0);
     \ifdim\dimexpr\numexpr\wd#1*1000/\ht#1\relax sp>
-          \dimexpr\numexpr\paperwidth*1000/\paperheight\relax sp
-      \node[inner sep=0] at (0.5,0.5) {\includegraphics[height=\paperheight]{#2}};
+          \dimexpr\numexpr\paperwidth*1000/\hepp@rh\relax sp
+      \node[inner sep=0] at ([yshift=\hepp@rmid]0.5,0) {\includegraphics[height=\hepp@rh]{#2}};
     \else
-      \node[inner sep=0] at (0.5,0.5) {\includegraphics[width=\paperwidth]{#2}};
+      \ifcase#5\relax
+        \node[inner sep=0, anchor=north] at ([yshift=\hepp@rtop]0.5,0) {\includegraphics[width=\paperwidth]{#2}};\or
+        \node[inner sep=0] at ([yshift=\hepp@rmid]0.5,0) {\includegraphics[width=\paperwidth]{#2}};\or
+        \node[inner sep=0, anchor=south] at ([yshift=\hepp@ry]0.5,0) {\includegraphics[width=\paperwidth]{#2}};\fi
     \fi
   \end{scope}}
+\newcommand\hepp@fillpage[2]{\hepp@fillrect#1{#2}{\z@}{\paperheight}{1}}
+\def\hepp@posnum@top{0}\def\hepp@posnum@centre{1}\def\hepp@posnum@center{1}
+\def\hepp@posnum@middle{1}\def\hepp@posnum@bottom{2}
 
 % --- Footer: title, slide n/N, progress bar ----------------------------
 \newcommand\hepp@lastslide{\getpagerefnumber{hepp@end@\the\c@hepp@article}}
@@ -409,10 +434,20 @@
 \pagestyle{hepp@slide}
 
 % --- Slide list: writes <jobname>-slides.txt ----------------------------
+%  Lists which PDF pages belong to which article, and what kind each
+%  slide is (used by tools/alt-text.py to draft alt text).
 \newwrite\hepp@slidelog
 \AtBeginDocument{\immediate\openout\hepp@slidelog=\jobname-slides.txt}
 \newcount\hepp@abspage
-\AddToHook{shipout/before}{\global\advance\hepp@abspage\@ne}
+\def\hepp@kind{}   % set for single-slide articles; otherwise the background says
+\AddToHook{shipout/before}{%
+  \global\advance\hepp@abspage\@ne
+  \def\hepp@tmp{cover}%
+  \immediate\write\hepp@slidelog{Slide \the\hepp@abspage: %
+    \ifx\hepp@kind\@empty
+      \ifx\hepp@bgstyle\hepp@tmp\ifx\hepp@coverimg\@empty cover\else photocover\fi
+      \else\hepp@bgstyle\fi
+    \else\hepp@kind\fi}}
 \newcommand\hepp@logslide[1]{%
   \write\hepp@slidelog{#1: PDF page \the\hepp@abspage}}
 % after an article's last \clearpage: record its slide count for "n / N"
@@ -472,7 +507,7 @@
 
 \newcommand\hepp@covercontent[1]{% {title}
   \ifnum\hepp@variant=0
-    \hepp@blockheader{#1}{38}{1.6in}{0.45in}\vspace{0.38in}%
+    \hepp@blockheader{#1}{38}{1.6in}{0.45in}\vspace{0.28in}%
   \else
     \hepp@groupblock\vspace*{\fill}%
     \ifnum\hepp@variant=2 {\color{heppred}\rule{0.18\textwidth}{4pt}}\par\vspace{0.9em}\fi
@@ -486,8 +521,9 @@
   \vspace{0.2em}\hepp@showtags
   \vspace*{\fill}{\hfill\color{heppred}\bfseries SWIPE \textrightarrow\par}}
 
-% Photo cover: photo fills the slide, colour block at the bottom with the
-% date, title, author and tags (the standfirst is left off).
+% Photo cover: colour block with the date, title, author and tags at the
+% bottom (or top, with titleblock=top); the photo fills the rest.  The
+% standfirst is left off.
 \newlength\hepp@photodrop \setlength\hepp@photodrop{0.55in}
 \newcommand\hepp@photocovercontent[1]{%
   \sbox\hepp@cblock{\parbox[b]{\textwidth}{%
@@ -498,11 +534,18 @@
     \hepp@eventline{\large\bfseries}%
     {\large\bfseries\hepp@a@author\hfill{\normalsize SWIPE \textrightarrow}\par}%
     \vspace{0.6em}\hepp@showtags}}%
-  % block reaches from the slide bottom to just above the text
-  \global\hepp@blockh=\dimexpr 1.15in + 0.03\textheight - \hepp@photodrop
-     + \ht\hepp@cblock + \dp\hepp@cblock + 0.4in\relax
-  \global\hepp@blockhb=\dimexpr\hepp@blockh+6pt\relax
-  \vspace*{\fill}\noindent\usebox\hepp@cblock\par\vspace*{-\hepp@photodrop}}
+  \ifnum\hepp@tbtop=1
+    % block reaches from the slide top to just below the text
+    \global\hepp@blockh=\dimexpr 0.8in+\ht\hepp@cblock+\dp\hepp@cblock+0.35in\relax
+    \global\hepp@blockhb=\dimexpr\hepp@blockh+6pt\relax
+    \noindent\usebox\hepp@cblock\par\vspace*{\fill}%
+  \else
+    % block reaches from the slide bottom to just above the text
+    \global\hepp@blockh=\dimexpr 1.15in + 0.03\textheight - \hepp@photodrop
+       + \ht\hepp@cblock + \dp\hepp@cblock + 0.4in\relax
+    \global\hepp@blockhb=\dimexpr\hepp@blockh+6pt\relax
+    \vspace*{\fill}\noindent\usebox\hepp@cblock\par\vspace*{-\hepp@photodrop}%
+  \fi}
 
 % --- Short article: everything on one slide -----------------------------
 \fancypagestyle{hepp@short}{%
@@ -510,7 +553,7 @@
   \fancyfoot[C]{\hepp@footerline{{\color{heppred}\textbf{LINK IN BIO}}}}}
 \newcommand\hepp@shortslide[2]{% {title}{body}
   \clearpage
-  \gdef\hepp@coverimg{}\gdef\hepp@bgstyle{cover}%
+  \gdef\hepp@coverimg{}\gdef\hepp@bgstyle{cover}\gdef\hepp@kind{short}%
   \thispagestyle{hepp@short}%
   \hepp@logslide{Article \the\c@hepp@article\space (#1) single slide}%
   \edef\hepp@startabs{\the\hepp@abspage}%
@@ -531,7 +574,7 @@
     \PackageWarning{hepp-newsletter}{Short article "#1" does not fit on one
       slide; remove the 'short' option or cut the text}%
   \fi
-  \gdef\hepp@bgstyle{body}}
+  \gdef\hepp@bgstyle{body}\gdef\hepp@kind{}}
 
 % --- Closing slide ----------------------------------------------------------
 \newcommand\hepp@closingcontent{%
@@ -552,6 +595,17 @@
   \stepcounter{hepp@article}%
   \hepp@pickcolour
   \hepp@usestyle{\hepp@a@style}%
+  % photo cover settings
+  \ifcsname hepp@posnum@\hepp@a@imgpos\endcsname
+    \edef\hepp@posnum{\csname hepp@posnum@\hepp@a@imgpos\endcsname}%
+  \else
+    \PackageWarning{hepp-newsletter}{imagepos should be top, centre or bottom}%
+    \def\hepp@posnum{1}%
+  \fi
+  \def\hepp@tmp{top}\ifx\hepp@a@tb\hepp@tmp\def\hepp@tbtop{1}\else\def\hepp@tbtop{0}\fi
+  \ifhepp@printonly\else  % tags, for the alt-text script
+    \immediate\write\hepp@slidelog{Tags \the\c@hepp@article: \detokenize\expandafter{\hepp@tags}}%
+  \fi
   \ifhepp@printonly
     \gdef\hepp@tags{}\gdef\hepp@coverimg{}%
   \else
@@ -738,17 +792,24 @@
   \makebox[2.2em][r]{p.\,#2}\par\vspace{1pt}}
 
 % \issuesection{Title}: heading; following articles are listed under it in
-% the contents.  \issuesection{} ends the group.
+% the contents.  \issuesection{} ends the group.  The heading is printed
+% together with the next article or profile, so the two never get split
+% across pages.
+\def\hepp@pendingsection{}
 \newcommand\issuesection[1]{%
   \if\relax\detokenize{#1}\relax
     \hepp@insectionfalse
   \else
-    \par\addvspace{6mm}\phantomsection
-    \addcontentsline{toc}{section}{#1}%
-    \noindent{\color{heppred}\fontsize{18}{22}\selectfont\bfseries #1\par}
-    \vspace{1mm}\noindent{\color{heppred}\rule{\textwidth}{1.5pt}}\par
-    \vspace{3mm}%
-    \hepp@insectiontrue
+    \gdef\hepp@pendingsection{#1}\hepp@insectiontrue
+  \fi}
+\newcommand\hepp@sectionhead{%
+  \ifx\hepp@pendingsection\@empty\else
+    \addvspace{6mm}\phantomsection
+    \addcontentsline{toc}{section}{\hepp@pendingsection}%
+    \noindent{\color{heppred}\fontsize{18}{22}\selectfont\bfseries\hepp@pendingsection\par}\nobreak
+    \vspace{1mm}\noindent{\color{heppred}\rule{\textwidth}{1.5pt}}\par\nobreak
+    \vspace{3mm}\nobreak
+    \gdef\hepp@pendingsection{}%
   \fi}
 
 % Masthead, contents and "Follow us!"
@@ -788,7 +849,8 @@
   \hepp@setprofilekeys{#1}%
   \stepcounter{hepp@article}%
   \hepp@pickcolour
-  \par\addvspace{4mm}\noindent
+  \par\Needspace*{0.25\textheight}\hepp@sectionhead
+  \addvspace{4mm}\noindent
   \begin{minipage}[t]{0.22\textwidth}\vspace{0pt}
     \ifx\hepp@p@photo\@empty
       {\color{hepplight}\rule{\linewidth}{1.25\linewidth}}%
@@ -843,10 +905,12 @@
   \def\hepp@tmp{filled}\ifx\hepp@a@style\hepp@tmp\hepp@shorttrue\def\hepp@framed{1}\else
     \def\hepp@framed{0}\fi\fi
   \par\ifhepp@short\Needspace*{0.2\textheight}\else\Needspace*{0.3\textheight}\fi
+  \hepp@sectionhead
   \addvspace{4mm}%
   \phantomsection
   \ifhepp@insection\addcontentsline{toc}{subsection}{\hepp@ptitle}%
   \else\addcontentsline{toc}{section}{\hepp@ptitle}\fi
+  \nobreak
   \ifnum\hepp@framed=1
     % framed items can't break across pages: if it's taller than about
     % 85% of a page, set it normally instead and say so in the log
