@@ -75,8 +75,8 @@ button.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
           <label><input type="radio" name="kind" value="article" checked>Article or report<small>Event reports, news, features</small></label>
           <label><input type="radio" name="kind" value="short">Short notice<small>A few sentences, one Instagram slide</small></label>
           <label><input type="radio" name="kind" value="a4only">Newsletter only<small>Not posted on Instagram (e.g. an obituary)</small></label>
-          <label><input type="radio" name="kind" value="profile">Committee profile<small>About you, for "Meet the committee"</small></label>
         </div>
+        <p class="hint">Committee profile? Use the <a href="profile.html">committee profile form</a> instead.</p>
       </fieldset>
 
       <div id="articleFields">
@@ -133,30 +133,6 @@ button.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
           <input type="text" id="boxtitle" placeholder="e.g. Key dates">
           <label for="boxtext">Box text <span class="hint">one item per line</span></label>
           <textarea id="boxtext" rows="3"></textarea>
-        </fieldset>
-      </div>
-
-      <div id="profileFields" hidden>
-        <fieldset>
-          <legend>About you</legend>
-          <div class="row">
-            <div><label for="pfirst">First name</label><input type="text" id="pfirst"></div>
-            <div><label for="plast">Last name</label><input type="text" id="plast"></div>
-          </div>
-          <div class="row">
-            <div><label for="pprefix">Title <span class="hint">e.g. Dr, Prof; optional</span></label><input type="text" id="pprefix"></div>
-            <div><label for="ppost">Post-nominals <span class="hint">e.g. MInstP; optional</span></label><input type="text" id="ppost"></div>
-          </div>
-          <div class="row">
-            <div><label for="prole">Committee role</label><input type="text" id="prole" placeholder="e.g. Treasurer"></div>
-            <div><label for="pinst">Institution</label><input type="text" id="pinst"></div>
-          </div>
-          <label for="ptags">Your tags <span class="hint">anything: position, topics, pronouns, hobbies; separate with commas</span></label>
-          <input type="text" id="ptags" placeholder="e.g. Senior Research Fellow, QFT, Outreach, She/her">
-          <label for="pbio">Short bio <span class="hint">two or three short paragraphs</span></label>
-          <textarea id="pbio" rows="7"></textarea>
-          <label for="pinspired">What inspired you to go into HEPP? <span class="hint">optional, one line</span></label>
-          <input type="text" id="pinspired">
         </fieldset>
       </div>
 
@@ -232,12 +208,12 @@ const tex=s=>String(s).trim()
 const raw=s=>String(s).trim().replace(/[{},]/g," ");
 const slug=s=>String(s).toLowerCase().normalize("NFKD").replace(/[^\w\s-]/g,"").trim().replace(/[\s_]+/g,"-").replace(/-+/g,"-").slice(0,40)||"article";
 let picked=new Set(), photos=[];   // photos: {file, ext, cap, credit, cover}
-const FIELDS=["title","fulltitle","author","standfirst","when","where","link","newtag","body","quote","quoteby","boxtitle","boxtext","pfirst","plast","pprefix","ppost","prole","pinst","ptags","pbio","pinspired","sname","semail"];
+const FIELDS=["title","fulltitle","author","standfirst","when","where","link","newtag","body","quote","quoteby","boxtitle","boxtext","sname","semail"];
 const v=id=>$(id).value.trim();
 const radio=n=>document.querySelector(`input[name=${n}]:checked`).value;
 const paras=t=>t.split(/\n\s*\n/).map(s=>s.trim()).filter(Boolean);
 
-function baseName(){return radio("kind")==="profile"?slug((v("pfirst")+" "+v("plast")).trim()||"profile"):slug(v("title"))}
+function baseName(){return slug(v("title"))}
 function photoName(i){const p=photos[i];return `${baseName()}-${i+1}.${p.ext}`}
 
 function tagHTML(){return TAGS.map(([n,c,d])=>`<button type="button" class="tag${d?" dark":""}" style="background:${c}" aria-pressed="${picked.has(n)}" data-t="${esc(n)}">${esc(n)}</button>`).join("")}
@@ -255,22 +231,6 @@ function buildTex(){
          "% =====================================================================","");
   const capOf=p=>tex([p.cap,p.credit&&("Photo: "+p.credit)].filter(Boolean).join(". "));
   const cover=photos.findIndex(p=>p.cover);
-  if(k==="profile"){
-    const opt=[], first=photos.length?(cover>=0?cover:0):-1;
-    if(first>=0) opt.push(`  photo        = ${photoName(first)},`);
-    if(v("pprefix")) opt.push(`  prefix       = {${tex(v("pprefix"))}},`);
-    if(v("prole")) opt.push(`  role         = {${tex(v("prole"))}},`);
-    if(v("pinst")) opt.push(`  institution  = {${tex(v("pinst"))}},`);
-    if(v("ppost")) opt.push(`  postnominals = {${tex(v("ppost"))}},`);
-    if(v("ptags")) opt.push(`  tags         = {${v("ptags").split(",").map(raw).filter(Boolean).join(", ")}},`);
-    L.push(`\\begin{profile}[\n${opt.join("\n")}\n]{${tex(v("pfirst")||"First")}}{${tex(v("plast")||"Last")}}`,"");
-    L.push("% ---- bio ----");
-    paras(v("pbio")).forEach(p=>L.push(tex(p),""));
-    if(v("pinspired")) L.push(`\\quoteslide{What inspired you to go into HEPP? ${tex(v("pinspired"))}}`,"");
-    photos.forEach((p,i)=>{if(i!==first) L.push(`\\imageslide[${capOf(p)}]{${photoName(i)}}`,"")});
-    L.push("\\end{profile}");
-    return L.join("\n");
-  }
   const opt=[];
   if(radio("style")!=="block") opt.push(`  style      = ${radio("style")},`);
   if(k==="short") opt.push("  short,");
@@ -310,11 +270,6 @@ function buildTex(){
 function pillHTML(list,free){return list.map((t,i)=>{let c,d;if(free){[c,d]=CYCLE[(i+1)%7]}else{const f=TAGS.find(x=>x[0]===t);c=f?f[1]:"#5c6370";d=f&&f[2]}return `<span class="pill${d?" dark":""}" style="background:${c}">${esc(t)}</span>`}).join("")}
 function drawCard(){
   const k=radio("kind"), c=$("card");
-  if(k==="profile"){
-    const tg=[v("pinst"),...v("ptags").split(",")].map(s=>s.trim()).filter(Boolean);
-    c.innerHTML=`<div style="display:grid;grid-template-columns:40% 1fr;height:100%"><div style="background:#ff9900;padding:14% 0 14% 10%"><div style="background:#d9d4d4;height:100%;display:grid;place-items:center;font-size:12px;color:#5c6370">photo</div></div><div style="padding:10% 8%;display:flex;flex-direction:column;gap:6px"><div class="grp">IOP High Energy<br>Particle Physics Group</div><span class="pill" style="background:#e42313;align-self:start">Introducing</span><div style="color:#e42313;font-weight:700;font-size:22px;line-height:1;text-transform:uppercase;overflow-wrap:anywhere">${esc(v("pfirst")||"First")}</div><div style="font-weight:700;font-size:15px;text-transform:uppercase;overflow-wrap:anywhere">${esc(v("plast")||"Last")}</div><div class="pills" style="justify-content:flex-end">${pillHTML(tg,true)}</div><div style="margin-top:auto;text-align:right;color:#e42313">${esc(v("prole"))}</div></div></div>`;
-    return;
-  }
   const st=radio("style"), tg=[...picked]; if(v("newtag")) tg.push(v("newtag"));
   const f=TAGS.find(x=>x[0]===tg[0]), col=f?f[1]:"#009999", dark=f&&f[2];
   const ev=[v("when"),v("where")].filter(Boolean).join(" · ");
@@ -333,15 +288,14 @@ function drawCard(){
 
 // ---- state, events ----------------------------------------------------------
 function update(){
-  const k=radio("kind");
-  $("articleFields").hidden=k==="profile"; $("profileFields").hidden=k!=="profile";
   $("longwarn").hidden=v("title").split(/\s+/).filter(Boolean).length<=8;
-  $("coveropts").hidden=!(k!=="profile"&&photos.some(p=>p.cover));
+  $("coveropts").hidden=!photos.some(p=>p.cover);
   document.querySelectorAll(".photo .name").forEach((el,i)=>{if(photos[i]) el.textContent=`${photos[i].file.name} → img/${photoName(i)}`});
   drawCard(); $("tex").textContent=buildTex(); save();
 }
 function save(){try{const s={kind:radio("kind"),style:radio("style"),imagepos:radio("imagepos"),titleblock:radio("titleblock"),picked:[...picked]};FIELDS.forEach(f=>s[f]=$(f).value);localStorage.setItem("hepp-form",JSON.stringify(s))}catch(e){}}
-function load(){try{const s=JSON.parse(localStorage.getItem("hepp-form")||"null");if(!s)return;FIELDS.forEach(f=>{if(s[f]!=null)$(f).value=s[f]});for(const n of["kind","style","imagepos","titleblock"]){const r=document.querySelector(`input[name=${n}][value=${s[n]}]`);if(r)r.checked=true}picked=new Set(s.picked||[])}catch(e){}}
+function load(){try{const s=JSON.parse(localStorage.getItem("hepp-form")||"null");if(!s)return;FIELDS.forEach(f=>{if(s[f]!=null)$(f).value=s[f]});for(const n of["kind","style","imagepos","titleblock"]){const r=document.querySelector(`input[name=${n}][value=${s[n]}]`);if(r)r.checked=true}picked=new Set(s.picked||[])}catch(e){}
+  if(!document.querySelector("input[name=kind]:checked")) document.querySelector("input[name=kind][value=article]").checked=true}
 
 $("tags").addEventListener("click",e=>{const b=e.target.closest(".tag");if(!b)return;const t=b.dataset.t;picked.has(t)?picked.delete(t):picked.add(t);b.setAttribute("aria-pressed",picked.has(t));update()});
 $("files").addEventListener("change",e=>{

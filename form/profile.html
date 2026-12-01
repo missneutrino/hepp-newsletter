@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HEPP Committee Profile</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* HEPP committee profile form.
+   Fill in the fields; "Download" saves a .zip with the profile file
+   (articles/<name>.tex) and the photos (img/...), ready to put into an
+   issue folder of the newsletter template.  Nothing is sent anywhere:
+   everything happens in your browser.
+   The questions follow the group's "Intro post for social media" form. */
+:root{color-scheme:light;--bg:#fff;--ink:#232220;--muted:#5c6370;--line:#e3dddd;--panel:#faf8f8;--red:#e42313;--soft:#fbe9e7}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Poppins,system-ui,sans-serif;margin:0;overflow-x:clip}
+.wrap{max-width:1200px;margin:0 auto;padding:28px max(5vw,16px) 64px}
+h1{font-size:clamp(28px,4vw,42px);line-height:1.05;letter-spacing:-.02em;margin:0 0 6px;color:var(--red)}
+.lede{margin:0 0 24px;max-width:64ch;color:var(--muted)}
+.grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:32px;align-items:start}
+.side{position:sticky;top:16px;display:grid;gap:16px}
+fieldset{border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:16px 18px 10px;margin:0 0 18px}
+legend{font-weight:700;padding:0 6px}
+fieldset>p.hint{margin:0 0 6px}
+label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
+.hint{font-weight:400;color:var(--muted);font-size:13px}
+.req{color:var(--red)}
+input[type=text],input[type=email],textarea{width:100%;font:16px/1.4 inherit;font-family:inherit;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+textarea{min-height:90px;resize:vertical}
+input:focus,textarea:focus{outline:2px solid var(--red);outline-offset:1px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(12em,1fr));gap:0 14px}
+.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:8px;margin-bottom:8px}
+.choices label{margin:0;border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;font-size:14px;background:#fff;font-weight:600}
+.choices input{accent-color:var(--red);margin-right:6px}
+.choices label:has(input:checked){border-color:var(--red);background:var(--soft)}
+.photo{border-top:1px dashed var(--line);padding-top:8px;margin-top:8px}
+.photo .name{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.warn{color:var(--red);font-size:13px;font-weight:600;margin:4px 0}
+.card{aspect-ratio:3/4;border-radius:12px;overflow:hidden;background:#fff;color:#232220;border:1px solid var(--line)}
+.card .grp{font-size:11px;text-align:right;line-height:1.3}
+.pills{display:flex;flex-wrap:wrap;gap:5px}
+.pill{border-radius:999px;padding:3px 9px;font-size:10px;font-weight:700;text-transform:uppercase;color:#fff}
+.pill.dark{color:#232220}
+.out{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.out h2{font-size:16px;margin:0 0 8px}
+.out pre{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px;font:12.5px/1.45 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:320px;overflow:auto;margin:8px 0 0}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+button.act{background:var(--red);color:#fff;border:0;border-radius:999px;padding:10px 16px;font:600 14px inherit;font-family:inherit;cursor:pointer;min-height:44px}
+button.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+button.act:disabled{opacity:.4;cursor:not-allowed}
+.status{font-size:13px;color:var(--muted);min-height:1.4em;margin-top:6px}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}.side{position:static;order:-1}.card{max-width:340px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Committee profile</h1>
+  <p class="lede">This form collects the details for your introduction post on the HEPP Group Instagram and your profile in the newsletter. Only include what you're comfortable sharing, and write everything as you'd like it spelt and displayed. Nothing is sent anywhere: this page works entirely in your browser. When you're done, download the file and send it to the newsletter editor. Questions marked <span class="req">*</span> are needed.</p>
+
+  <div class="grid">
+    <form id="f" autocomplete="on">
+      <fieldset>
+        <legend>Permission <span class="req">*</span></legend>
+        <p class="hint">Are you happy for us to use the information and photos you provide in the newsletter and in IOP HEPP Group Instagram posts (and possibly other social media)?</p>
+        <div class="choices">
+          <label><input type="radio" name="consent" value="yes">Yes</label>
+          <label><input type="radio" name="consent" value="no">No</label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Your name and role</legend>
+        <div class="row">
+          <div><label for="pfirst">First name <span class="req">*</span></label><input type="text" id="pfirst"></div>
+          <div><label for="plast">Last name <span class="req">*</span></label><input type="text" id="plast"></div>
+        </div>
+        <p class="hint">Your first name doesn't have to be your legal name, just what you prefer to be called. If you prefer people to use your title and last name, you can put just an initial.</p>
+        <div class="row">
+          <div><label for="pprefix">Title <span class="hint">optional, e.g. Dr, Prof</span></label><input type="text" id="pprefix"></div>
+          <div><label for="ppost">Post-nominals <span class="hint">optional, e.g. MInstP</span></label><input type="text" id="ppost"></div>
+        </div>
+        <label for="prole">Role in the HEPP Group <span class="req">*</span> <span class="hint">your official title, e.g. Ordinary member, Treasurer. Shown at the bottom of the card, so 3–6 words at most.</span></label>
+        <input type="text" id="prole">
+      </fieldset>
+
+      <fieldset>
+        <legend>Keywords for the intro slide</legend>
+        <p class="hint">The intro slide uses short keywords, not sentences: each one becomes a coloured tag on the card (see the preview). Keep each keyword to 1–3 words, and separate them with commas.</p>
+        <label for="pinst">Institution(s) <span class="req">*</span> <span class="hint">where you work now, where you studied, or both</span></label>
+        <input type="text" id="pinst" placeholder="e.g. UCL">
+        <label for="pjob">Role(s) in academia or physics <span class="req">*</span> <span class="hint">usually your job title; abbreviations are fine</span></label>
+        <input type="text" id="pjob" placeholder="e.g. PhD student">
+        <label for="pexp">Experiment(s) <span class="hint">optional; past ones too if they matter to you. Check the spelling and capitals.</span></label>
+        <input type="text" id="pexp" placeholder="e.g. KM3NeT, IceCube">
+        <label for="presearch">3–6 keywords for your research <span class="req">*</span> <span class="hint">just enough to give people an idea of the area</span></label>
+        <input type="text" id="presearch" placeholder="e.g. Neutrinos, Multimessenger astro, Cherenkov, PMTs">
+        <label for="poutside">0–4 keywords for work outside research <span class="hint">optional: teaching, science communication, journalism...</span></label>
+        <input type="text" id="poutside">
+        <label for="phobbies">0–4 hobbies or interests <span class="hint">optional</span></label>
+        <input type="text" id="phobbies">
+        <label for="pextra">Anything else for the intro slide? <span class="hint">optional: another keyword you think should be there</span></label>
+        <input type="text" id="pextra">
+        <label>Pronouns <span class="hint">optional; choose any, or add your own</span></label>
+        <div class="choices" id="pronouns">
+          <label><input type="checkbox" value="she/her">she/her</label>
+          <label><input type="checkbox" value="he/him">he/him</label>
+          <label><input type="checkbox" value="they/them">they/them</label>
+        </div>
+        <input type="text" id="pronounother" placeholder="Other (type your own)" aria-label="Other pronouns">
+        <p class="warn" id="tagwarn" hidden></p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Photos</legend>
+        <label for="mainphoto">Photo for the intro slide <span class="hint">JPG or PNG; portrait photos work best</span></label>
+        <input type="file" id="mainphoto" accept=".jpg,.jpeg,.png,image/jpeg,image/png">
+        <div id="mainphotoinfo"></div>
+        <label for="files">Other photos <span class="hint">optional: your experiment, you at work, a favourite meme. Each gets its own slide.</span></label>
+        <input type="file" id="files" accept=".jpg,.jpeg,.png,image/jpeg,image/png" multiple>
+        <p class="warn" id="filewarn" hidden></p>
+        <div id="photos"></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>A bit more about you <span class="hint">all optional</span></legend>
+        <p class="hint">These become the slides after the intro card, and your bio in the newsletter. You can write in sentences here. Answer as many or as few as you like.</p>
+        <label for="pbio">Anything you'd like us to mention <span class="hint">e.g. what you do on the committee, how long you've been on it, other committees, your life in physics or elsewhere. Leave a blank line between paragraphs.</span></label>
+        <textarea id="pbio" rows="6"></textarea>
+        <label for="pinspired">What inspired you to go into HEPP or particle physics? <span class="hint">gets a slide of its own</span></label>
+        <textarea id="pinspired" rows="3"></textarea>
+        <label for="pmetaphor">If you could describe your research in one (silly) metaphor, what would it be?</label>
+        <textarea id="pmetaphor" rows="2"></textarea>
+        <label for="pmeme">Your favourite physics meme or joke <span class="hint">or a general one. If it's an image, add it under Other photos.</span></label>
+        <textarea id="pmeme" rows="2"></textarea>
+        <label for="pnotphys">If I weren't a physicist, I'd be…</label>
+        <input type="text" id="pnotphys">
+        <label for="pfact">A fun or surprising fact about you</label>
+        <textarea id="pfact" rows="2"></textarea>
+      </fieldset>
+
+      <fieldset>
+        <legend>Links and tagging <span class="hint">optional; for the Instagram caption</span></legend>
+        <label for="phandle">Online handles or websites you'd like mentioned</label>
+        <input type="text" id="phandle">
+        <label for="porcid">ORCID or another professional link</label>
+        <input type="text" id="porcid">
+        <label>If you've given an Instagram handle, can we tag you?</label>
+        <div class="choices" id="tagging">
+          <label><input type="radio" name="tagme" value="Happy to be tagged, but not added as a collaborator">Yes, tag me (not as a collaborator)</label>
+          <label><input type="radio" name="tagme" value="Happy to be tagged and added as a collaborator">Yes, tag me and add me as a collaborator</label>
+          <label><input type="radio" name="tagme" value="Please don't tag me or add me as a collaborator">No, please don't tag me</label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Your email <span class="hint">for the editor only, not published</span></legend>
+        <input type="email" id="semail" aria-label="Your email">
+      </fieldset>
+    </form>
+
+    <aside class="side">
+      <div class="card" id="card" aria-label="Preview of the Instagram intro card"></div>
+      <div class="out">
+        <h2>Save your profile</h2>
+        <p class="hint" style="margin:0">Download, then send the file to the newsletter editor (or upload it where they asked).</p>
+        <p class="warn" id="missing" hidden></p>
+        <div class="btns">
+          <button type="button" class="act" id="dlzip">Download (.zip with photos)</button>
+          <button type="button" class="act ghost" id="dltex">Download profile file only</button>
+          <button type="button" class="act ghost" id="reset">Start again</button>
+        </div>
+        <p class="status" id="status" role="status"></p>
+        <details>
+          <summary class="hint">Show the profile file</summary>
+          <pre id="tex"></pre>
+        </details>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+{
+const CYCLE=[["#232996"],["#990099"],["#009999"],["#ff9900",1],["#0099cc"],["#ffcc00",1],["#99cc33",1]];
+const MAXTAGS=15;   // about as many short tags as fit on the card
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+// text -> LaTeX (same rules as the main form):
+//   special characters (& % $ # _ { } ~ ^ \) are escaped
+//   "double" -> ``double''   and   'single' -> `single'   (apostrophes are left alone)
+//   number ranges 8-10 -> 8--10 (en dash);  — or -- or a spaced " - " -> --- (em dash)
+const tex=s=>String(s).trim()
+  .replace(/\\/g,"\\textbackslash{}").replace(/([&%$#_{}])/g,"\\$1")
+  .replace(/~/g,"\\textasciitilde{}").replace(/\^/g,"\\textasciicircum{}")
+  .replace(/"([^"]*)"/g,"``$1''")
+  .replace(/(^|[\s(\[{`])'/g,"$1`")
+  .replace(/(\d)\s*(?:--|[-–])\s*(\d)/g,"$1\u0001$2")
+  .replace(/—|(?<!-)--(?!-)/g,"---").replace(/ - /g," --- ").replace(/–/g,"--")
+  .replace(/\u0001/g,"--");
+// tags are printed as typed, so only remove the characters that would break the file
+const tagtext=s=>String(s).replace(/[{}\\%#]/g," ").replace(/\s+/g," ").trim();
+const oneline=s=>String(s).replace(/\s+/g," ").trim();   // for % comment lines
+const slug=s=>String(s).toLowerCase().normalize("NFKD").replace(/[^\w\s-]/g,"").trim().replace(/[\s_]+/g,"-").replace(/-+/g,"-").slice(0,40)||"profile";
+const FIELDS=["pfirst","plast","pprefix","ppost","prole","pinst","pjob","pexp","presearch","poutside","phobbies","pextra","pronounother","pbio","pinspired","pmetaphor","pmeme","pnotphys","pfact","phandle","porcid","semail"];
+const v=id=>$(id).value.trim();
+const radio=n=>{const r=document.querySelector(`input[name=${n}]:checked`);return r?r.value:""};
+const paras=t=>t.split(/\n\s*\n/).map(s=>s.trim()).filter(Boolean);
+const list=id=>v(id).split(",").map(tagtext).filter(Boolean);
+let mainPhoto=null, photos=[];   // {file, ext, cap, credit, desc}
+
+function baseName(){return slug((v("pfirst")+" "+v("plast")).trim()||"profile")}
+function mainName(){return `${baseName()}.${mainPhoto.ext}`}
+function photoName(i){return `${baseName()}-${i+1}.${photos[i].ext}`}
+function pronouns(){
+  const p=[...document.querySelectorAll("#pronouns input:checked")].map(x=>x.value);
+  if(v("pronounother")) p.push(tagtext(v("pronounother")));
+  return p;
+}
+// card order: institution(s) first (the template does this), then the rest
+function tagList(){return [...list("pjob"),...list("pexp"),...list("presearch"),...list("poutside"),...list("phobbies"),...list("pextra"),...pronouns()]}
+
+function missing(){
+  const m=[];
+  if(!radio("consent")) m.push("permission");
+  [["pfirst","first name"],["plast","last name"],["prole","role in the HEPP Group"],["pinst","institution"],["pjob","role in academia"],["presearch","research keywords"]].forEach(([id,n])=>{if(!v(id)) m.push(n)});
+  return m;
+}
+
+// ---- build the profile file ---------------------------------------------
+function buildTex(){
+  const L=[], name=baseName(), full=[v("pprefix"),v("pfirst"),v("plast")].filter(Boolean).join(" ");
+  const inst=list("pinst");
+  L.push("% =====================================================================",
+         `% Committee profile${full?": "+oneline(full):""}`,
+         "% To use: put this file in the issue's articles/ folder, put the photos",
+         "% in the issue's img/ folder, and add this line to issue.tex:",
+         `%   \\input{articles/${name}}`,
+         "%",
+         "% For the editor (not printed):",
+         `%   Permission to use on social media: ${radio("consent")==="yes"?"yes":radio("consent")==="no"?"NO":"not answered"}`);
+  if(v("semail")) L.push(`%   Email: ${oneline(v("semail"))}`);
+  if(v("phandle")) L.push(`%   Handles / websites: ${oneline(v("phandle"))}`);
+  if(radio("tagme")) L.push(`%   Instagram tagging: ${radio("tagme")}`);
+  if(v("porcid")) L.push(`%   ORCID / link for the caption: ${oneline(v("porcid"))}`);
+  L.push("%   Line for committee.tex (the committee list):",
+         `%   \\CommitteeMember{${tex(v("prole")||"Role")}}{${tex(full||"Name")}}{${tex(inst.join(", "))}}`,
+         "% =====================================================================","");
+  const opt=[];
+  if(mainPhoto) opt.push(`  photo        = ${mainName()},`);
+  if(v("pprefix")) opt.push(`  prefix       = {${tex(v("pprefix"))}},`);
+  if(v("prole")) opt.push(`  role         = {${tex(v("prole"))}},`);
+  if(inst.length) opt.push(`  institution  = {${inst.join(", ")}},`);
+  if(v("ppost")) opt.push(`  postnominals = {${tex(v("ppost"))}},`);
+  const tg=tagList();
+  if(tg.length) opt.push(`  tags         = {${tg.join(", ")}},`);
+  L.push(`\\begin{profile}[\n${opt.join("\n")}\n]{${tex(v("pfirst")||"First")}}{${tex(v("plast")||"Last")}}`,"");
+  L.push("% ---- bio ----");
+  paras(v("pbio")).forEach(p=>L.push(tex(p),""));
+  if(v("pinspired")) L.push(`\\quoteslide{What inspired you to go into HEPP? ${tex(oneline(v("pinspired")))}}`,"");
+  const qa=[["pmetaphor","My research as a (silly) metaphor"],["pmeme","Favourite physics meme or joke"],["pnotphys","If I weren't a physicist, I'd be\\dots"],["pfact","A fun fact"]];
+  qa.forEach(([id,q])=>{if(v(id)){L.push(`\\subhead{${q}}`);paras(v(id)).forEach(p=>L.push(tex(p),""))}});
+  photos.forEach((p,i)=>{
+    if(p.desc) L.push(`% Photo description (for the alt text): ${oneline(p.desc)}`);
+    const cap=tex([p.cap,p.credit&&("Photo: "+p.credit)].filter(Boolean).join(". "));
+    L.push(`\\imageslide[${cap}]{${photoName(i)}}`,"");
+  });
+  L.push("\\end{profile}");
+  return L.join("\n");
+}
+
+// ---- preview card -----------------------------------------------------------
+function drawCard(){
+  const tg=[...list("pinst"),...tagList()];
+  const pills=tg.map((t,i)=>{const [c,d]=CYCLE[(i+1)%7];return `<span class="pill${d?" dark":""}" style="background:${c}">${esc(t)}</span>`}).join("");
+  const photo=mainPhoto?`<img src="${mainPhoto.url}" alt="" style="width:100%;height:100%;object-fit:cover;display:block">`:`<div style="background:#d9d4d4;height:100%;display:grid;place-items:center;font-size:12px;color:#5c6370">photo</div>`;
+  $("card").innerHTML=`<div style="display:grid;grid-template-columns:40% 1fr;height:100%"><div style="background:#ff9900;padding:14% 0 14% 10%">${photo}</div><div style="padding:10% 8%;display:flex;flex-direction:column;gap:6px"><div class="grp">IOP High Energy<br>Particle Physics Group</div><span class="pill" style="background:#e42313;align-self:start">Introducing</span>${v("pprefix")?`<div style="font-weight:700;font-size:12px;text-transform:uppercase">${esc(v("pprefix"))}</div>`:""}<div style="color:#e42313;font-weight:700;font-size:22px;line-height:1;text-transform:uppercase;overflow-wrap:anywhere">${esc(v("pfirst")||"First")}</div><div style="font-weight:700;font-size:15px;text-transform:uppercase;overflow-wrap:anywhere">${esc(v("plast")||"Last")}</div><div class="pills" style="justify-content:flex-end">${pills}</div><div style="margin-top:auto;text-align:right;color:#e42313">${esc(v("prole"))}</div></div></div>`;
+  const w=$("tagwarn"), long=tg.filter(t=>t.split(/\s+/).length>3);
+  const msgs=[];
+  if(tg.length>MAXTAGS) msgs.push(`That's ${tg.length} keywords: about ${MAXTAGS} fit on the card, so the editor may need to leave some out.`);
+  if(long.length) msgs.push(`Some keywords are long (${long.map(esc).join(", ")}); 1–3 words each fits best.`);
+  w.hidden=!msgs.length; w.innerHTML=msgs.join("<br>");
+}
+
+// ---- state, events ----------------------------------------------------------
+function photoHTML(){return photos.map((p,i)=>`<div class="photo"><div class="name">${esc(p.file.name)} → img/${esc(photoName(i))}</div><div class="row"><div><label for="pp${i}">Caption</label><input type="text" id="pp${i}" data-i="${i}" data-k="cap" value="${esc(p.cap)}"></div><div><label for="pc${i}">Photo credit</label><input type="text" id="pc${i}" data-i="${i}" data-k="credit" value="${esc(p.credit)}"></div></div><label for="pd${i}">What's in the photo? <span class="hint">one or two lines, for the alt text</span></label><input type="text" id="pd${i}" data-i="${i}" data-k="desc" value="${esc(p.desc)}"></div>`).join("")}
+function update(){
+  const m=missing(), no=radio("consent")==="no";
+  $("missing").hidden=!m.length&&!no;
+  $("missing").textContent=no?"You've said no to the permission question, so there's nothing to send. Change it to Yes if you'd like to go ahead.":m.length?`Still needed: ${m.join(", ")}. You can still download and finish later.`:"";
+  $("dlzip").disabled=$("dltex").disabled=no;
+  $("mainphotoinfo").innerHTML=mainPhoto?`<div class="photo"><div class="name">${esc(mainPhoto.file.name)} → img/${esc(mainName())}</div></div>`:"";
+  document.querySelectorAll("#photos .name").forEach((el,i)=>{if(photos[i]) el.textContent=`${photos[i].file.name} → img/${photoName(i)}`});
+  drawCard(); $("tex").textContent=buildTex(); save();
+}
+function save(){try{const s={consent:radio("consent"),tagme:radio("tagme"),pron:[...document.querySelectorAll("#pronouns input:checked")].map(x=>x.value)};FIELDS.forEach(f=>s[f]=$(f).value);localStorage.setItem("hepp-profile-form",JSON.stringify(s))}catch(e){}}
+function load(){try{const s=JSON.parse(localStorage.getItem("hepp-profile-form")||"null");if(!s)return;FIELDS.forEach(f=>{if(s[f]!=null)$(f).value=s[f]});for(const n of["consent","tagme"]){const r=[...document.querySelectorAll(`input[name=${n}]`)].find(x=>x.value===s[n]);if(r)r.checked=true}document.querySelectorAll("#pronouns input").forEach(x=>x.checked=(s.pron||[]).includes(x.value))}catch(e){}}
+const extOf=f=>{const e=(f.name.split(".").pop()||"").toLowerCase();return ["jpg","jpeg","png"].includes(e)?(e==="jpeg"?"jpg":e):null};
+
+$("mainphoto").addEventListener("change",e=>{
+  const f=e.target.files[0]; if(!f) return;
+  const ext=extOf(f);
+  if(!ext){$("filewarn").hidden=false;$("filewarn").textContent=`Not added (please convert to JPG or PNG): ${f.name}`;e.target.value="";return}
+  if(mainPhoto) URL.revokeObjectURL(mainPhoto.url);
+  mainPhoto={file:f,ext,url:URL.createObjectURL(f)}; e.target.value=""; update();
+});
+$("files").addEventListener("change",e=>{
+  const bad=[];
+  for(const file of e.target.files){const ext=extOf(file);if(!ext){bad.push(file.name);continue}photos.push({file,ext,cap:"",credit:"",desc:""})}
+  $("filewarn").hidden=!bad.length; $("filewarn").textContent=bad.length?`Not added (please convert to JPG or PNG): ${bad.join(", ")}`:"";
+  e.target.value=""; $("photos").innerHTML=photoHTML(); update();
+});
+$("photos").addEventListener("input",e=>{const i=e.target.dataset.i;if(i==null)return;photos[i][e.target.dataset.k]=e.target.value;update()});
+$("f").addEventListener("input",update);$("f").addEventListener("change",update);$("f").addEventListener("submit",e=>e.preventDefault());
+
+// ---- minimal .zip writer (files stored uncompressed; no libraries needed) ----
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(b){let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
+function makeZip(files){ // files: [{name, data: Uint8Array}]
+  const enc=new TextEncoder(), parts=[], central=[]; let offset=0;
+  const u16=n=>[n&255,(n>>>8)&255], u32=n=>[n&255,(n>>>8)&255,(n>>>16)&255,(n>>>24)&255];
+  for(const f of files){
+    const name=enc.encode(f.name), crc=crc32(f.data), size=f.data.length;
+    const common=[...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0x21),...u32(crc),...u32(size),...u32(size),...u16(name.length),...u16(0)];
+    const local=new Uint8Array([...u32(0x04034b50),...common]);
+    parts.push(local,name,f.data);
+    central.push(new Uint8Array([...u32(0x02014b50),...u16(20),...common,...u16(0),...u16(0),...u16(0),...u32(0),...u32(offset)]),name);
+    offset+=local.length+name.length+size;
+  }
+  const cdSize=central.reduce((a,x)=>a+x.length,0);
+  const end=new Uint8Array([...u32(0x06054b50),...u16(0),...u16(0),...u16(files.length),...u16(files.length),...u32(cdSize),...u32(offset),...u16(0)]);
+  return new Blob([...parts,...central,end],{type:"application/zip"});
+}
+function saveBlob(blob,filename){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
+$("dltex").addEventListener("click",()=>{saveBlob(new Blob([buildTex()],{type:"text/plain"}),baseName()+".tex");$("status").textContent=`Saved ${baseName()}.tex. Send your photos separately.`});
+$("dlzip").addEventListener("click",async()=>{
+  const enc=new TextEncoder(), name=baseName();
+  const files=[{name:`articles/${name}.tex`,data:enc.encode(buildTex())}];
+  if(mainPhoto) files.push({name:`img/${mainName()}`,data:new Uint8Array(await mainPhoto.file.arrayBuffer())});
+  for(let i=0;i<photos.length;i++) files.push({name:`img/${photoName(i)}`,data:new Uint8Array(await photos[i].file.arrayBuffer())});
+  files.push({name:"README.txt",data:enc.encode(`HEPP committee profile: ${name}\n\nPut articles/${name}.tex into the issue's articles folder and the files in img/ into the issue's img folder, then add this line to issue.tex:\n  \\input{articles/${name}}\n\nThe top of the .tex file also has a line to copy into committee.tex.\n`)});
+  saveBlob(makeZip(files),`${name}.zip`);
+  const n=files.length-2;
+  $("status").textContent=`Saved ${name}.zip${n?` with ${n} photo(s)`:""}. Send it to the newsletter editor.`;
+});
+$("reset").addEventListener("click",()=>{FIELDS.forEach(f=>$(f).value="");document.querySelectorAll("#f input[type=radio],#pronouns input").forEach(x=>x.checked=false);if(mainPhoto)URL.revokeObjectURL(mainPhoto.url);mainPhoto=null;photos=[];$("photos").innerHTML="";update();$("status").textContent="Cleared."});
+
+load(); update();
+}
+</script>
+</body>
+</html>

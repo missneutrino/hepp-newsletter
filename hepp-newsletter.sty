@@ -235,10 +235,33 @@
 \NewDocumentEnvironment{a4only}{+b}{\ifhepp@carousel\else#1\fi}{}
 \NewDocumentEnvironment{carouselonly}{+b}{\ifhepp@carousel#1\fi}{}
 
+% ---------------------------------------------------------------------
+%  Committee list (A4 only; nothing on Instagram)
+%    \CommitteeMember{Role}{Name}{Institution}   one line per person
+%    \committeelist[Heading]                     prints the list here
+% ---------------------------------------------------------------------
+\def\hepp@committee{}
+\newcommand\CommitteeMember[3]{\g@addto@macro\hepp@committee{\hepp@member{#1}{#2}{#3}}}
+\newcommand\hepp@member[3]{% one entry: role, name, institution
+  \parbox[t]{\dimexpr(\linewidth-12mm)/3\relax}{\raggedright\small
+    {\color{heppred}\bfseries #1\par}#2\par
+    \hepp@ifblank{#3}{}{{\color{heppgrey}#3\par}}}\penalty\z@\hspace{4mm}}
+\NewDocumentCommand\committeelist{O{HEPP Group committee}}{%
+  \ifhepp@carousel\else
+    \par\Needspace*{0.2\textheight}\hepp@sectionhead
+    \addvspace{4mm}\phantomsection\addcontentsline{toc}{section}{#1}%
+    \noindent\colorbox{hepplight}{\parbox{\dimexpr\textwidth-2\fboxsep\relax}{%
+      \vspace{3mm}\hspace*{2mm}{\color{heppred}\large\bfseries #1\par}\vspace{2mm}
+      \leftskip=2mm \rightskip=0pt plus 1fil \lineskip=4mm \lineskiplimit=4mm
+      \noindent\hepp@committee\par\vspace{3mm}}}\par
+    \vspace{4mm}%
+  \fi}
+
 % \subhead{Text}
+\newcommand\hepp@subheadsize{\large}
 \newcommand\subhead[1]{%
   \par\addvspace{0.8\baselineskip}%
-  {\color{heppred}\bfseries\large\hepp@nohyph\interlinepenalty=10000 #1\par}% never split
+  {\color{heppred}\bfseries\hepp@subheadsize\hepp@nohyph\interlinepenalty=10000 #1\par}% never split
   \nobreak\vspace{0.2\baselineskip}\@afterheading}
 
 % \begin{infobox}[Title] ... \end{infobox}  -- tinted box, never split
@@ -844,6 +867,23 @@
   \vspace{6mm}\noindent{\color{hepplight}\rule{\textwidth}{1pt}}\par
   \vspace{2mm}}
 
+% \hepp@cropphoto{width}{height}{file}: fill the box with the photo,
+% cropping the middle if its shape differs
+\newsavebox\hepp@cropbox \newdimen\hepp@cropw \newdimen\hepp@croph
+\newcommand\hepp@cropphoto[3]{%
+  \begingroup\sbox\hepp@cropbox{\includegraphics{#3}}%
+  \hepp@cropw=#1\relax \hepp@croph=#2\relax
+  \ifdim\dimexpr\numexpr\wd\hepp@cropbox*1000/\ht\hepp@cropbox\relax sp>
+        \dimexpr\numexpr\hepp@cropw*1000/\hepp@croph\relax sp
+    \sbox\hepp@cropbox{\includegraphics[height=\hepp@croph]{#3}}% wider: fit height
+  \else
+    \sbox\hepp@cropbox{\includegraphics[width=\hepp@cropw]{#3}}% taller: fit width
+  \fi
+  \begin{tikzpicture}
+    \clip (0,0) rectangle (\hepp@cropw,\hepp@croph);
+    \node[inner sep=0] at (0.5\hepp@cropw,0.5\hepp@croph) {\usebox\hepp@cropbox};
+  \end{tikzpicture}\endgroup}
+
 % Committee profile: photo, name, role, tags, bio
 \NewDocumentEnvironment{profile}{O{} m m +b}{%
   \hepp@setprofilekeys{#1}%
@@ -855,7 +895,7 @@
     \ifx\hepp@p@photo\@empty
       {\color{hepplight}\rule{\linewidth}{1.25\linewidth}}%
     \else
-      \includegraphics[width=\linewidth,height=1.25\linewidth,keepaspectratio]{\hepp@p@photo}%
+      \hepp@cropphoto{\linewidth}{1.25\linewidth}{\hepp@p@photo}% 4:5, centred crop
     \fi
   \end{minipage}\hfill
   \begin{minipage}[t]{0.74\textwidth}\vspace{0pt}
@@ -864,7 +904,8 @@
     \hepp@ifblank\hepp@p@post{}{\ {\small\hepp@p@post}}\par
     \hepp@ifblank\hepp@p@role{}{{\color{heppred}\bfseries\hepp@p@role}\par}%
     \vspace{1mm}{\hepp@freetagstrue\def\hepp@tagfont{\fontsize{7}{12}\selectfont}\hepp@showtags}%
-    \vspace{1mm}{\small #4\par}
+    \vspace{1mm}{\small\def\hepp@subheadsize{\normalsize}% smaller headings
+      \def\hepp@imgmaxheight{0.2\textheight}#4\par}% and photos in profiles
   \end{minipage}\par
   \vspace{3mm}\noindent{\color{hepplight}\rule{\textwidth}{0.5pt}}\par}{}
 

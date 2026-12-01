@@ -11,6 +11,9 @@ Use the submission form: open the link the editor gave you, or download
 **Download**, and send the file to the newsletter editor.
 No LaTeX needed.
 
+**On the committee and asked for a profile?** Use the committee profile
+form instead (`form/profile.html`) in the same way.
+
 **Putting an issue together (the editor)?**
 1. Copy the `template` folder into `issues/` and rename it, e.g. `2026-06`.
 2. Put each article file in `articles/` and its photos in `img/`.
@@ -48,7 +51,9 @@ template does the layout, colours and slide splitting for both versions.
 | `hepp-newsletter.sty` | The template itself (all the design). You normally never edit it. |
 | `template/` | A blank issue. **Copy this folder to start a new issue.** |
 | `issues/2025-12/` | The December 2025 newsletter, as a complete worked example. |
-| `form/index.html` | A fill-in form for contributors (and the editor) that produces a ready-made article file. |
+| `form/index.html` | A fill-in form for articles and notices. It produces a ready-made article file. |
+| `form/profile.html` | A fill-in form for committee profiles. |
+| `committee.tex` | The committee list printed in the newsletter. Shared by every issue: update it when the committee changes. |
 | `tools/alt-text.py` | Drafts alt text for the Instagram slides (see "Alt text"). |
 | `docs/images/` | The pictures used in this README. |
 
@@ -85,7 +90,8 @@ command line).
 3. **Write the articles**: one file per article in `articles/` (copy one
    of the examples and change it). Put photos in `img/`.
 4. **List the articles in `issue.tex`**, in the order you want, one line
-   each: `\input{articles/my-article}` (no `.tex` at the end).
+   each: `\input{articles/my-article}` (no `.tex` at the end). If the
+   committee has changed, also update `committee.tex` in the main folder.
 5. **Build the PDFs.** In that issue folder, run these commands, **each
    twice** (the second run fills in page numbers and slide counts):
 
@@ -125,8 +131,8 @@ file), or put it online (see below).
 
 Contributors:
 
-1. choose what they're sending (article, short notice, newsletter-only,
-   or committee profile) and the look,
+1. choose what they're sending (article, short notice, or newsletter-only)
+   and the look,
 2. fill in the fields (title, text, event details, tags, a quote, a box),
 3. add their photos and captions,
 4. click **Download (.zip with photos)** and upload the zip wherever the
@@ -141,12 +147,46 @@ use the form to draft articles quickly.
 Nothing is sent anywhere: the page runs entirely in the browser, and the
 fields are remembered on that computer until "Start again" is pressed.
 
+You don't need to type any LaTeX into the form. Quotation marks, dashes
+and special characters such as `%` and `&` are converted automatically
+when the file is made.
+
+### The committee profile form
+
+`form/profile.html` works the same way, with questions for a committee
+member's profile:
+
+![The committee profile form: questions on the left, a live preview of the Instagram intro card on the right with the photo, name and coloured keyword tags](docs/images/profile-form.png)
+
+- **Permission** to use the details and photos (if someone answers No,
+  the download buttons are switched off).
+- **Name and role** in the HEPP Group.
+- **Keywords for the intro card**, asked one kind at a time:
+  institution(s), job title, experiments, research keywords, work outside
+  research, hobbies and pronouns. Each keyword becomes a coloured tag on
+  the card. The form warns if there are more than about 15 tags, or if a
+  tag is longer than three words.
+- **Photos**: one for the intro card, plus any others (each gets its own
+  slide), with a description of each for the alt text.
+- **A bit more about you** (optional): a bio, and short answers to prompts
+  such as "What inspired you to go into HEPP?". These become the slides
+  after the card and the bio in the newsletter.
+- **Links and tagging** (optional): handles, ORCID, and whether they're
+  happy to be tagged on Instagram. These are written into the file as
+  notes for the editor and aren't printed.
+
+The top of the downloaded file also has a ready-made line to copy into
+`committee.tex` (see "The committee list").
+
 **Putting the form online:** if this folder is on GitHub, turn on GitHub
 Pages for the repository (Settings → Pages) and the form will be at
-`https://<account>.github.io/<repository>/form/`.
+`https://<account>.github.io/<repository>/form/`, and the profile form at
+`https://<account>.github.io/<repository>/form/profile.html`.
 
 > If the tag list in `hepp-newsletter.sty` changes, update the matching
-> list near the top of the script in `form/index.html`.
+> list near the top of the script in `form/index.html`. The quotation-mark
+> and dash conversion is in both forms (`tex=` near the top of each
+> script); keep the two in step if you change it.
 
 ---
 
@@ -240,7 +280,9 @@ teal, orange, sky blue, yellow, green).
 
 ## Committee profiles
 
-One file per person, listed in `issue.tex` like an article (usually under
+The easiest way to make one is the profile form (`form/profile.html`, see
+above). The file it makes looks like this. There's one file per person,
+listed in `issue.tex` like an article (usually under
 `\issuesection{Meet the committee}`):
 
 ```latex
@@ -263,8 +305,41 @@ A short biography in two or three paragraphs.
 ![A committee profile card: a coloured band with the photo, an "Introducing" label, the name in red and capitals, coloured tags, and the role at the bottom](docs/images/profile-card.png)
 
 Instagram: a profile card in the style of the existing "Introducing"
-posts, then the bio. Newsletter: photo, name, role, tags and bio.
-Profile tags can be any wording.
+posts, then the bio. Newsletter: photo (cropped to 4:5), name, role, tags
+and bio. Profile tags can be any wording; the institution is always shown
+as the first tag. About 15 short tags fit on the Instagram card.
+
+---
+
+## The committee list
+
+The newsletter can include a list of the whole committee: role, name and
+institution, in a shaded box. It appears in the A4 newsletter only, and
+in the contents.
+
+The names live in **`committee.tex`** in the main folder, which every
+issue shares, so you only update it when the committee changes:
+
+```latex
+\CommitteeMember{Chair}{Prof Jane Smith}{University of Somewhere}
+\CommitteeMember{Student member}{Sam Jones}{}   % empty { }: no institution
+```
+
+People appear in the order of the lines. To show the list in an issue, put
+these two lines in its `issue.tex` (the blank template already has them at
+the end):
+
+```latex
+\input{committee}
+\committeelist
+```
+
+Put them at the end of `issue.tex` for the list at the back of the
+newsletter, or just after `\makemasthead` for the list at the front. For
+a different heading, write e.g. `\committeelist[Your committee]`.
+
+> Rebuilding an older issue uses the current `committee.tex`. Keep the
+> PDFs of past issues if you need them to show the committee at the time.
 
 ---
 
@@ -311,6 +386,8 @@ a new tag for everyone, add a line to `issue.tex`, e.g.
   automatic "Inside this issue" contents list.
 - `\issuesection{...}` adds a section heading in the newsletter; the
   articles after it are listed under it in the contents.
+- `\input{committee}` and `\committeelist` add the committee list (see
+  "The committee list").
 
 ---
 
