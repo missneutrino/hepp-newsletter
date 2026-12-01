@@ -9,3 +9,4 @@
 *-slides.txt
 # built PDFs of the blank template
 template/*.pdf
+.DS_Store

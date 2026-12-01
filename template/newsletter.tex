@@ -1,0 +1,11 @@
+% =====================================================================
+%  Makes the A4 NEWSLETTER (newsletter.pdf).  No need to edit this file.
+%  To build it, run this twice from this folder:   pdflatex newsletter.tex
+% =====================================================================
+\makeatletter\def\input@path{{../}{../../}}\makeatother  % where to find the template
+\documentclass{article}
+\usepackage[print]{hepp-newsletter}
+\graphicspath{{img/}}                     % photos live in img/
+\begin{document}
+\input{issue}
+\end{document}
