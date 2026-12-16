@@ -36,7 +36,9 @@ input:focus,textarea:focus{outline:2px solid var(--red);outline-offset:1px}
 .choices input{accent-color:var(--red);margin-right:6px}
 .choices label:has(input:checked){border-color:var(--red);background:var(--soft)}
 .photo{border-top:1px dashed var(--line);padding-top:8px;margin-top:8px}
-.photo .name{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.photo .name{font-size:13px;color:var(--muted);overflow-wrap:anywhere;display:flex;gap:8px;align-items:center;justify-content:space-between}
+.photo .thumb{display:block;max-width:100%;max-height:140px;margin:6px 0 2px;border-radius:8px;border:1px solid var(--line)}
+.photo .name button{flex:none;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:4px 12px;font:600 13px inherit;font-family:inherit;cursor:pointer;min-height:32px}
 .warn{color:var(--red);font-size:13px;font-weight:600;margin:4px 0}
 .card{aspect-ratio:3/4;border-radius:12px;overflow:hidden;background:#fff;color:#232220;border:1px solid var(--line)}
 .card .grp{font-size:11px;text-align:right;line-height:1.3}
@@ -304,7 +306,7 @@ function drawCard(){
 }
 
 // ---- state, events ----------------------------------------------------------
-function photoHTML(){return photos.map((p,i)=>`<div class="photo"><div class="name">${esc(p.file.name)} → committee/img/${esc(photoName(i))}</div><div class="row"><div><label for="pp${i}">Caption</label><input type="text" id="pp${i}" data-i="${i}" data-k="cap" value="${esc(p.cap)}"></div><div><label for="pc${i}">Photo credit</label><input type="text" id="pc${i}" data-i="${i}" data-k="credit" value="${esc(p.credit)}"></div></div><label for="pd${i}">What's in the photo? <span class="hint">one or two lines, for the alt text</span></label><input type="text" id="pd${i}" data-i="${i}" data-k="desc" value="${esc(p.desc)}"></div>`).join("")}
+function photoHTML(){return photos.map((p,i)=>`<div class="photo"><div class="name"><span>${esc(p.file.name)} → committee/img/${esc(photoName(i))}</span><button type="button" data-remove="${i}" aria-label="Remove ${esc(p.file.name)}">Remove</button></div><img class="thumb" src="${p.url}" alt="Preview of ${esc(p.file.name)}"><div class="row"><div><label for="pp${i}">Caption</label><input type="text" id="pp${i}" data-i="${i}" data-k="cap" value="${esc(p.cap)}"></div><div><label for="pc${i}">Photo credit</label><input type="text" id="pc${i}" data-i="${i}" data-k="credit" value="${esc(p.credit)}"></div></div><label for="pd${i}">What's in the photo? <span class="hint">one or two lines, for the alt text</span></label><input type="text" id="pd${i}" data-i="${i}" data-k="desc" value="${esc(p.desc)}"></div>`).join("")}
 function update(){
   const m=missing(), no=radio("consent")==="no";
   $("missing").hidden=!m.length&&!no;
@@ -312,7 +314,7 @@ function update(){
   $("draftnote").hidden=no||!m.length;
   $("dlzip").disabled=$("dltex").disabled=no||m.length>0;
   $("mainphotoinfo").innerHTML=mainPhoto?`<div class="photo"><div class="name">${esc(mainPhoto.file.name)} → committee/img/${esc(mainName())}</div></div>`:"";
-  document.querySelectorAll("#photos .name").forEach((el,i)=>{if(photos[i]) el.textContent=`${photos[i].file.name} → committee/img/${photoName(i)}`});
+  document.querySelectorAll("#photos .name span").forEach((el,i)=>{if(photos[i]) el.textContent=`${photos[i].file.name} → committee/img/${photoName(i)}`});
   drawCard(); $("tex").textContent=buildTex(); save();
 }
 function save(){try{const s={consent:radio("consent"),tagme:radio("tagme"),pron:[...document.querySelectorAll("#pronouns input:checked")].map(x=>x.value)};FIELDS.forEach(f=>s[f]=$(f).value);localStorage.setItem("hepp-profile-form",JSON.stringify(s))}catch(e){}}
@@ -328,9 +330,14 @@ $("mainphoto").addEventListener("change",e=>{
 });
 $("files").addEventListener("change",e=>{
   const bad=[];
-  for(const file of e.target.files){const ext=extOf(file);if(!ext){bad.push(file.name);continue}photos.push({file,ext,cap:"",credit:"",desc:""})}
+  for(const file of e.target.files){const ext=extOf(file);if(!ext){bad.push(file.name);continue}photos.push({file,ext,cap:"",credit:"",desc:"",url:URL.createObjectURL(file)})}
   $("filewarn").hidden=!bad.length; $("filewarn").textContent=bad.length?`Not added (please convert to JPG or PNG): ${bad.join(", ")}`:"";
   e.target.value=""; $("photos").innerHTML=photoHTML(); update();
+});
+$("photos").addEventListener("click",e=>{
+  const b=e.target.closest("[data-remove]"); if(!b) return;
+  const [gone]=photos.splice(+b.dataset.remove,1); if(gone) URL.revokeObjectURL(gone.url);
+  $("photos").innerHTML=photoHTML(); update();
 });
 $("photos").addEventListener("input",e=>{const i=e.target.dataset.i;if(i==null)return;photos[i][e.target.dataset.k]=e.target.value;update()});
 $("f").addEventListener("input",update);$("f").addEventListener("change",update);$("f").addEventListener("submit",e=>e.preventDefault());

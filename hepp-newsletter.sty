@@ -11,6 +11,7 @@
 \ProvidesPackage{hepp-newsletter}[2026/11/30 HEPP newsletter]
 
 \newif\ifhepp@carousel
+\newif\ifhepp@pinned   % carousel: top-of-slide colour block (see \hepp@pintop)
 \def\hepp@defaultstyle{block}
 \DeclareOption{print}{\hepp@carouselfalse}
 \DeclareOption{carousel}{\hepp@carouseltrue}
@@ -190,7 +191,7 @@
 
 % ---------------------------------------------------------------------
 %  Article options:
-%  \begin{article}[style=..., author=..., standfirst=..., tags={A, B},
+%  \begin{article}[style=..., subtitle=..., author=..., standfirst=..., tags={A, B},
 %     when=..., where=..., link=..., image=file, fulltitle=..., colour=...,
 %     imagepos=top|centre|bottom, titleblock=top|bottom, short, a4only,
 %     bothtitles]{Title}
@@ -203,6 +204,7 @@
 \pgfkeys{/hepp/article/.cd,
   style/.code      = {\def\hepp@a@style{#1}},
   author/.code     = {\def\hepp@a@author{#1}},
+  subtitle/.code   = {\def\hepp@a@sub{#1}},
   fulltitle/.code  = {\def\hepp@a@full{#1}},
   standfirst/.code = {\def\hepp@a@stand{#1}},
   tags/.code       = {\gdef\hepp@tags{#1}},
@@ -219,7 +221,7 @@
   titleblock/.code = {\def\hepp@a@tb{#1}}}
 \newcommand\hepp@setkeys[1]{%
   \let\hepp@a@style\hepp@defaultstyle
-  \def\hepp@a@author{}\def\hepp@a@stand{}\def\hepp@a@full{}%
+  \def\hepp@a@author{}\def\hepp@a@stand{}\def\hepp@a@full{}\def\hepp@a@sub{}%
   \def\hepp@a@when{}\def\hepp@a@where{}\def\hepp@a@link{}%
   \def\hepp@a@imgpos{centre}\def\hepp@a@tb{bottom}\def\hepp@a@imgalt{}%
   \hepp@shortfalse\hepp@printonlyfalse\hepp@bothtitlesfalse\gdef\hepp@forcedcolour{}%
@@ -430,7 +432,7 @@
 % penalty 5000.)  Equal fill stretch above and below centres the text
 % vertically on each slide.
 \setlength\topskip{20pt plus 1fil}
-\def\@texttop{\vskip\z@\@plus 1fill}
+\def\@texttop{\ifhepp@pinned\global\hepp@pinnedfalse\else\vskip\z@\@plus 1fill\fi}
 \def\@textbottom{\vskip\z@\@plus 1fill}
 \interlinepenalty=5000
 \clubpenalty=10000 \widowpenalty=10000 \brokenpenalty=10000
@@ -604,6 +606,9 @@
   \hepp@ifblank\hepp@a@when
     {\hepp@ifblank\hepp@date{}{{\fontsize{14}{17}\selectfont\bfseries\hepp@date\par}}}%
     {{\fontsize{20}{24}\selectfont\bfseries\hepp@nohyph\hepp@a@when\par}}}
+% Directly under the title: the subtitle.  {size}{leading}
+\newcommand\hepp@subline[2]{%
+  \hepp@ifblank\hepp@a@sub{}{\vspace{0.25em}{\fontsize{#1}{#2}\selectfont\hepp@nohyph\hepp@a@sub\par}}}
 % Under the title: the event's place (its date is already at the top)
 \newcommand\hepp@eventline[1]{%
   \hepp@ifblank\hepp@a@where{}{{#1\hepp@nohyph\hepp@a@where\par}\vspace{0.6em}}}
@@ -637,11 +642,16 @@
   \sbox\hepp@cblock{\parbox[b]{\textwidth}{%
     \color{heppartfg}\hepp@groupblock\vspace{#4}%
     \hepp@dateline\vspace{0.4em}%
-    {\hepp@titlefont\hepp@nohyph #1\par}}}%
+    {\hepp@titlefont\hepp@nohyph #1\par}\hepp@subline{\hepp@subsize}{\hepp@sublead}}}%
   \global\hepp@blockh=\dimexpr 0.8in+\ht\hepp@cblock+\dp\hepp@cblock+0.35in\relax
   \global\hepp@blockhb=\dimexpr\hepp@blockh+6pt\relax
-  \noindent\usebox\hepp@cblock\par}
+  \noindent\usebox\hepp@cblock\par\hepp@pintop}
+% The colour block is drawn from the top of the slide, so the text over it
+% must start at the top: \hepp@pintop switches off, for this slide only,
+% the fill above the text that otherwise centres it vertically.
+\newcommand\hepp@pintop{\global\hepp@pinnedtrue}
 
+\def\hepp@subsize{22}\def\hepp@sublead{27}
 \newcommand\hepp@covercontent[1]{% {title}
   \ifnum\hepp@variant=0
     \hepp@blockheader{#1}{38}{1.6in}{0.45in}\vspace{0.28in}%
@@ -650,7 +660,8 @@
     \ifnum\hepp@variant=2 {\color{heppred}\rule{0.18\textwidth}{4pt}}\par\vspace{0.9em}\fi
     {\color{heppred}\hepp@dateline}\vspace{0.5em}%
     \hepp@fittitle{#1}{\ifnum\hepp@variant=2 42\else 38\fi}{1.6in}%
-    {\hepp@titlefont\color{heppred}\hepp@nohyph #1\par}\vspace{0.7em}%
+    {\hepp@titlefont\color{heppred}\hepp@nohyph #1\par}%
+    {\color{heppred}\hepp@subline{22}{27}}\vspace{0.7em}%
   \fi
   \hepp@eventline{\large\bfseries\color{heppred}}%
   \hepp@standline
@@ -667,7 +678,7 @@
     \color{heppartfg}\tikzset{hepppill/.style={draw=white, line width=1pt}}%
     \hepp@dateline\vspace{0.4em}%
     \hepp@fittitle{#1}{32}{1.3in}%
-    {\hepp@titlefont\hepp@nohyph #1\par}\vspace{0.5em}%
+    {\hepp@titlefont\hepp@nohyph #1\par}\hepp@subline{20}{24}\vspace{0.5em}%
     \hepp@eventline{\large\bfseries}%
     {\large\bfseries\hepp@a@author\hfill{\normalsize SWIPE \textrightarrow}\par}%
     \vspace{0.6em}\hepp@showtags}}%
@@ -675,7 +686,7 @@
     % block reaches from the slide top to just below the text
     \global\hepp@blockh=\dimexpr 0.8in+\ht\hepp@cblock+\dp\hepp@cblock+0.35in\relax
     \global\hepp@blockhb=\dimexpr\hepp@blockh+6pt\relax
-    \noindent\usebox\hepp@cblock\par\vspace*{\fill}%
+    \noindent\usebox\hepp@cblock\par\hepp@pintop\vspace*{\fill}%
   \else
     % block reaches from the slide bottom to just above the text
     \global\hepp@blockh=\dimexpr 1.15in + 0.03\textheight - \hepp@photodrop
@@ -695,11 +706,13 @@
   \hepp@logslide{Article \the\c@hepp@article\space (#1) single slide}%
   \edef\hepp@startabs{\the\hepp@abspage}%
   \ifnum\hepp@variant=0
-    \hepp@blockheader{#1}{30}{1.1in}{0.2in}\vspace{0.45in}%
+    {\def\hepp@subsize{18}\def\hepp@sublead{22}%
+     \hepp@blockheader{#1}{30}{1.1in}{0.2in}}\vspace{0.45in}%
   \else
     {\color{heppred}\hepp@dateline}\vspace{0.4em}%
     \hepp@fittitle{#1}{30}{1.1in}%
-    {\hepp@titlefont\color{heppred}\hepp@nohyph #1\par}\vspace{0.6em}%
+    {\hepp@titlefont\color{heppred}\hepp@nohyph #1\par}%
+    {\color{heppred}\hepp@subline{18}{22}}\vspace{0.6em}%
   \fi
   \fontsize{16}{22}\selectfont\color{heppink}%
   \hepp@eventline{\bfseries\color{heppred}}%
@@ -1050,6 +1063,7 @@
 \newcommand\hepp@printheader[1]{%
   {\color{heppart}\rule{18mm}{3pt}}\par\vspace{2mm}
   {\color{heppink}\fontsize{22}{26}\selectfont\bfseries\hepp@nohyph #1\par}
+  \hepp@ifblank\hepp@a@sub{}{\vspace{1mm}{\color{heppink}\fontsize{15}{19}\selectfont\hepp@nohyph\hepp@a@sub\par}}%
   \hepp@ifblank\hepp@a@stand{}{\vspace{1.5mm}{\color{heppgrey}\large\hepp@a@stand\par}}%
   \hepp@ifblank\hepp@a@author{}{\vspace{1.5mm}{\small\color{heppred}\bfseries
     \MakeUppercase{\hepp@a@author}\par}}%

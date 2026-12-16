@@ -255,6 +255,7 @@ A second paragraph.
 | Setting | What it does |
 |---|---|
 | `style` | The look of this article's slides: `block`, `frame`, `minimal` or `filled` (see below). |
+| `subtitle` | A short line printed directly under the title, in the newsletter and on every Instagram cover (including photo covers and short notices). |
 | `standfirst` | A one-sentence summary under the title. |
 | `author` | The author line. Leave it out if there isn't one. |
 | `tags` | Coloured labels, chosen from the tag list. Put the list in `{ }`. |

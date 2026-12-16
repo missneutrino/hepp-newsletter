@@ -38,7 +38,10 @@ input:focus,textarea:focus{outline:2px solid var(--red);outline-offset:1px}
 .tag[aria-pressed=true]{opacity:1;box-shadow:0 0 0 2px #fff,0 0 0 4px var(--ink)}
 .tag.dark{color:#232220}
 .photo{border-top:1px dashed var(--line);padding-top:8px;margin-top:8px}
-.photo .name{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.photo .name{font-size:13px;color:var(--muted);overflow-wrap:anywhere;display:flex;gap:8px;align-items:center;justify-content:space-between}
+.photo .name button{flex:none;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:4px 12px;font:600 13px inherit;font-family:inherit;cursor:pointer;min-height:32px}
+.pb .pill{box-shadow:0 0 0 1px #fff}
+.photo .thumb{display:block;max-width:100%;max-height:140px;margin:6px 0 2px;border-radius:8px;border:1px solid var(--line)}
 .check{display:flex;gap:8px;align-items:center;font-weight:400;font-size:14px}
 .check input{accent-color:var(--red);width:18px;height:18px}
 .warn{color:var(--red);font-size:13px;font-weight:600;margin:4px 0}
@@ -48,6 +51,7 @@ input:focus,textarea:focus{outline:2px solid var(--red);outline-offset:1px}
 .card .ttl{font-size:clamp(20px,2.3vw,27px);font-weight:700;line-height:1.1;overflow-wrap:anywhere}
 .card .ev,.card .au{color:#e42313;font-weight:700;font-size:13px}
 .card .sf{font-size:13px}
+.card .sub{font-size:15px;font-weight:400;line-height:1.2;margin-top:4px}
 .pills{display:flex;flex-wrap:wrap;gap:5px}
 .pill{border-radius:999px;padding:3px 9px;font-size:10px;font-weight:700;text-transform:uppercase;color:#fff}
 .pill.dark{color:#232220}
@@ -96,6 +100,8 @@ button.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
           <label for="title">Title <span class="hint">short works best on Instagram, up to about 8 words</span></label>
           <input type="text" id="title" placeholder="e.g. YTF25">
           <p class="warn" id="longwarn" hidden>That's quite long for a cover. Consider a shorter title and put the full one below.</p>
+          <label for="subtitle">Subtitle <span class="hint">optional: a short line shown just below the title</span></label>
+          <input type="text" id="subtitle">
           <label for="fulltitle">Full title <span class="hint">optional: used in the newsletter instead of the short title. Instagram uses the short title.</span></label>
           <input type="text" id="fulltitle">
           <label class="check"><input type="checkbox" id="bothtitles"> Show the full title under the short title on the Instagram cover too</label>
@@ -247,7 +253,7 @@ function htmlToText(html){
 const raw=s=>String(s).trim().replace(/[{},]/g," ");
 const slug=s=>String(s).toLowerCase().normalize("NFKD").replace(/[^\w\s-]/g,"").trim().replace(/[\s_]+/g,"-").replace(/-+/g,"-").slice(0,40)||"article";
 let picked=new Set(), photos=[];   // photos: {file, ext, cap, credit, cover}
-const FIELDS=["title","fulltitle","author","standfirst","wstart","wend","wother","where","link","newtag","body","quote","quoteby","boxtitle","boxtext","igcaption","sname","semail"];
+const FIELDS=["title","subtitle","fulltitle","author","standfirst","wstart","wend","wother","where","link","newtag","body","quote","quoteby","boxtitle","boxtext","igcaption","sname","semail"];
 const v=id=>$(id).value.trim();
 // ---- event date in the newsletter's style --------------------------------
 //   26 November 2025 · 17–18 December 2025 · 30 April – 2 May 2026 ·
@@ -277,7 +283,7 @@ function baseName(){return slug(v("title"))}
 function photoName(i){const p=photos[i];return `${baseName()}-${i+1}.${p.ext}`}
 
 function tagHTML(){return TAGS.map(([n,c,d])=>`<button type="button" class="tag${d?" dark":""}" style="background:${c}" aria-pressed="${picked.has(n)}" data-t="${esc(n)}">${esc(n)}</button>`).join("")}
-function photoHTML(){return photos.map((p,i)=>`<div class="photo"><div class="name">${esc(p.file.name)} → img/${esc(photoName(i))}</div><div class="row"><div><label for="pp${i}">Caption</label><input type="text" id="pp${i}" data-i="${i}" data-k="cap" value="${esc(p.cap)}"></div><div><label for="pc${i}">Photo credit</label><input type="text" id="pc${i}" data-i="${i}" data-k="credit" value="${esc(p.credit)}"></div></div><label for="pd${i}">What's in the photo? <span class="hint">one or two lines, for the alt text (read out by screen readers)</span></label><input type="text" id="pd${i}" data-i="${i}" data-k="desc" value="${esc(p.desc)}"><label class="check"><input type="radio" name="cover" data-i="${i}" ${p.cover?"checked":""}> Use as the cover photo</label></div>`).join("")}
+function photoHTML(){return photos.map((p,i)=>`<div class="photo"><div class="name"><span>${esc(p.file.name)} → img/${esc(photoName(i))}</span><button type="button" data-remove="${i}" aria-label="Remove ${esc(p.file.name)}">Remove</button></div><img class="thumb" src="${p.url}" alt="Preview of ${esc(p.file.name)}"><div class="row"><div><label for="pp${i}">Caption</label><input type="text" id="pp${i}" data-i="${i}" data-k="cap" value="${esc(p.cap)}"></div><div><label for="pc${i}">Photo credit</label><input type="text" id="pc${i}" data-i="${i}" data-k="credit" value="${esc(p.credit)}"></div></div><label for="pd${i}">What's in the photo? <span class="hint">one or two lines, for the alt text (read out by screen readers)</span></label><input type="text" id="pd${i}" data-i="${i}" data-k="desc" value="${esc(p.desc)}"><label class="check"><input type="radio" name="cover" data-i="${i}" ${p.cover?"checked":""}> Use as the cover photo</label></div>`).join("")}
 
 // ---- build the article file -------------------------------------------
 function buildTex(){
@@ -296,6 +302,7 @@ function buildTex(){
   if(radio("style")!=="block") opt.push(`  style      = ${radio("style")},`);
   if(k==="short") opt.push("  short,");
   if(k==="a4only") opt.push("  a4only,");
+  if(v("subtitle")) opt.push(`  subtitle   = {${tex(v("subtitle"))}},`);
   if(v("fulltitle")) opt.push(`  fulltitle  = {${tex(v("fulltitle"))}},`);
   if(v("fulltitle")&&$("bothtitles").checked) opt.push("  bothtitles,");
   if(v("author")) opt.push(`  author     = {${tex(v("author"))}},`);
@@ -339,7 +346,17 @@ function drawCard(){
   const f=TAGS.find(x=>x[0]===tg[0]), col=f?f[1]:"#009999", dark=f&&f[2];
   const ev=v("where"), date=esc(whenParts().text||"Month Year");   // the event date replaces the issue date
   const lower=`${ev?`<div class="ev">${esc(ev)}</div>`:""}${k==="short"?`<div class="sf">${esc(nolinks(paras(v("body"))[0]||"Your notice text appears here."))}</div>`:(v("fulltitle")&&$("bothtitles").checked?`<div class="sf"><b>${esc(v("fulltitle"))}</b></div>`:v("standfirst")?`<div class="sf">${esc(v("standfirst"))}</div>`:"")}${v("author")?`<div class="au">${esc(v("author"))}</div>`:""}<div class="pills">${pillHTML(tg)}</div><div class="swipe">${k==="short"?"LINK IN BIO":k==="a4only"?"Newsletter only, not posted":"SWIPE →"}</div>`;
-  const ttl=esc(v("title")||"Your title");
+  const ttl=esc(v("title")||"Your title")+(v("subtitle")?`<div class="sub">${esc(v("subtitle"))}</div>`:"");
+  // photo cover (not for short notices): photo, red line, colour block
+  const cp=photos.find(p=>p.cover);
+  if(cp&&k!=="short"){
+    if(!cp.url) cp.url=URL.createObjectURL(cp.file);
+    const top=radio("titleblock")==="top", pos={top:"top",centre:"center",bottom:"bottom"}[radio("imagepos")];
+    const block=`<div class="pb" style="background:${col};color:${dark?"#232220":"#fff"};padding:6% 8%;display:flex;flex-direction:column;gap:5px"><div class="date">${date}</div><div class="ttl">${ttl}</div>${ev?`<div style="font-weight:700;font-size:13px">${esc(ev)}</div>`:""}<div style="display:flex;gap:8px;font-weight:700;font-size:13px"><span>${esc(v("author"))}</span><span style="margin-left:auto;font-size:11px">SWIPE →</span></div><div class="pills">${pillHTML(tg)}</div></div>`;
+    const bar='<div style="height:5px;background:#e42313;flex:none"></div>';
+    const img=`<div style="flex:1;min-height:0;background:url('${cp.url}') ${pos}/cover no-repeat"></div>`;
+    c.style.background="#fff"; c.innerHTML=top?block+bar+img:img+bar+block; return;
+  }
   if(st==="block"){
     c.innerHTML=`<div style="background:${col};color:${dark?"#232220":"#fff"};padding:7% 8%"><div class="grp">IOP High Energy<br>Particle Physics Group</div><div class="date" style="margin-top:12%">${date}</div><div class="ttl">${ttl}</div></div><div style="height:5px;width:22%;background:#e42313;margin-left:8%"></div><div style="padding:6% 8%;display:flex;flex-direction:column;gap:6px;flex:1">${lower}</div>`;
   }else{
@@ -357,7 +374,7 @@ function update(){
   $("whenshow").textContent=W.text?`Shown as: ${W.text}`:"";
   $("longwarn").hidden=v("title").split(/\s+/).filter(Boolean).length<=8;
   $("coveropts").hidden=!photos.some(p=>p.cover);
-  document.querySelectorAll(".photo .name").forEach((el,i)=>{if(photos[i]) el.textContent=`${photos[i].file.name} → img/${photoName(i)}`});
+  document.querySelectorAll(".photo .name span").forEach((el,i)=>{if(photos[i]) el.textContent=`${photos[i].file.name} → img/${photoName(i)}`});
   drawCard(); $("tex").textContent=buildTex(); save();
 }
 function save(){try{const s={kind:radio("kind"),style:radio("style"),imagepos:radio("imagepos"),titleblock:radio("titleblock"),picked:[...picked],bothtitles:$("bothtitles").checked};FIELDS.forEach(f=>s[f]=$(f).value);localStorage.setItem("hepp-form",JSON.stringify(s))}catch(e){}}
@@ -370,10 +387,16 @@ $("files").addEventListener("change",e=>{
   for(const file of e.target.files){
     const ext=(file.name.split(".").pop()||"").toLowerCase();
     if(!["jpg","jpeg","png"].includes(ext)){bad.push(file.name);continue}
-    photos.push({file,ext:ext==="jpeg"?"jpg":ext,cap:"",credit:"",desc:"",cover:false});
+    photos.push({file,ext:ext==="jpeg"?"jpg":ext,cap:"",credit:"",desc:"",cover:false,url:URL.createObjectURL(file)});
   }
   $("filewarn").hidden=!bad.length; $("filewarn").textContent=bad.length?`Not added (please convert to JPG or PNG): ${bad.join(", ")}`:"";
   e.target.value=""; $("photos").innerHTML=photoHTML(); update();
+});
+$("photos").addEventListener("click",e=>{
+  const b=e.target.closest("[data-remove]"); if(!b) return;
+  const [gone]=photos.splice(+b.dataset.remove,1);
+  if(gone&&gone.url) URL.revokeObjectURL(gone.url);
+  $("photos").innerHTML=photoHTML(); update();
 });
 $("photos").addEventListener("input",e=>{const i=e.target.dataset.i;if(i==null||e.target.name==="cover")return;photos[i][e.target.dataset.k]=e.target.value;update()});
 $("photos").addEventListener("change",e=>{if(e.target.name==="cover"){photos.forEach((p,j)=>p.cover=j==e.target.dataset.i);update()}});
