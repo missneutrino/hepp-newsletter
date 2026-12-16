@@ -57,7 +57,7 @@ button.act:disabled{opacity:.4;cursor:not-allowed}
 <body>
 <div class="wrap">
   <h1>Committee profile</h1>
-  <p class="lede">This form collects the details for your introduction post on the HEPP Group Instagram and your profile in the newsletter. Only include what you're comfortable sharing, and write everything as you'd like it spelt and displayed. Nothing is sent anywhere: this page works entirely in your browser. When you're done, download the file and send it to the newsletter editor. Questions marked <span class="req">*</span> are needed.</p>
+  <p class="lede">This form collects the details for your introduction post on the HEPP Group Instagram (and, sometimes, a profile in the newsletter). Only include what you're comfortable sharing, and write everything as you'd like it spelt and displayed. Nothing is sent anywhere: this page works entirely in your browser. When you're done, download the file and send it to the newsletter editor. Questions marked <span class="req">*</span> are needed.</p>
 
   <div class="grid">
     <form id="f" autocomplete="on">
@@ -273,6 +273,7 @@ function buildTex(){
   if(v("prole")) opt.push(`  role         = {${tex(v("prole"))}},`);
   if(v("ppost")) opt.push(`  postnominals = {${tex(v("ppost"))}},`);
   KINDS.forEach(k=>{const l=kindList(k);if(l.length) opt.push(`  ${k[0].padEnd(12)} = {${l.join(", ")}},`)});
+  opt.push("  % fullintro,                     % remove the % to include this profile in the A4 newsletter too");
   L.push(`\\begin{profile}[\n${opt.join("\n")}\n]{${tex(v("pfirst")||"First")}}{${tex(v("plast")||"Last")}}`,"");
   L.push("% ---- bio ----");
   paras(v("pbio")).forEach(p=>L.push(tex(p),""));

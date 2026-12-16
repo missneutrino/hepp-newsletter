@@ -231,7 +231,10 @@
 % ---------------------------------------------------------------------
 %  Committee profiles:
 %  \begin{profile}[photo=..., prefix=Dr, role=..., institution=...,
-%     postnominals=..., tags={free text, ...}]{First}{Last} bio \end{profile}
+%     postnominals=..., position=..., research=..., fullintro]{First}{Last}
+%     bio \end{profile}
+%  Profiles are Instagram posts.  They appear in the A4 newsletter only
+%  with 'fullintro' (otherwise the committee list covers them).
 % ---------------------------------------------------------------------
 % Tag colours by kind (the order on the card is fixed: institution,
 % position, experiments, research, outside, hobbies, tags, pronouns)
@@ -245,6 +248,7 @@
 \pgfkeys{/hepp/profile/.cd,
   photo/.code        = {\def\hepp@p@photo{#1}},
   photoalt/.code     = {\def\hepp@p@alt{#1}},
+  fullintro/.code    = {\hepp@fullintrotrue},
   position/.code     = {\def\hepp@p@k@position{#1}},
   experiments/.code  = {\def\hepp@p@k@experiments{#1}},
   research/.code     = {\def\hepp@p@k@research{#1}},
@@ -261,7 +265,9 @@
   \edef\hepp@tmpk{\noexpand\hepp@addktags{#2}{\unexpanded
     \expandafter\expandafter\expandafter{\csname hepp@p@k@#1\endcsname}}}%
   \hepp@tmpk}
+\newif\ifhepp@fullintro   % profile also appears in the A4 newsletter
 \newcommand\hepp@setprofilekeys[1]{%
+  \hepp@fullintrofalse
   \def\hepp@p@photo{}\def\hepp@p@alt{}\def\hepp@p@prefix{}\def\hepp@p@role{}%
   \def\hepp@p@inst{}\def\hepp@p@post{}\gdef\hepp@tags{}\gdef\hepp@forcedcolour{}%
   \def\hepp@p@k@position{}\def\hepp@p@k@experiments{}\def\hepp@p@k@research{}%
@@ -919,6 +925,7 @@
 \newcommand\issuesection[1]{%
   \if\relax\detokenize{#1}\relax
     \hepp@insectionfalse
+    \gdef\hepp@pendingsection{}% nothing printed under it: drop the heading
   \else
     \gdef\hepp@pendingsection{#1}\hepp@insectiontrue
   \fi}
@@ -981,11 +988,13 @@
     \node[inner sep=0] at (0.5\hepp@cropw,0.5\hepp@croph) {\usebox\hepp@cropbox};
   \end{tikzpicture}\endgroup}
 
-% Committee profile: photo, name, role, tags, bio
+% Committee profile: photo, name, role, tags, bio.  Only with 'fullintro';
+% otherwise the profile is left out of the A4 newsletter.
 \NewDocumentEnvironment{profile}{O{} m m +b}{%
   \hepp@setprofilekeys{#1}%
   \stepcounter{hepp@article}%
   \hepp@pickcolour
+  \ifhepp@fullintro
   \par\Needspace*{0.25\textheight}\hepp@sectionhead
   \addvspace{4mm}\noindent
   \begin{minipage}[t]{0.22\textwidth}\vspace{0pt}
@@ -1004,7 +1013,8 @@
     \vspace{1mm}{\small\def\hepp@subheadsize{\normalsize}% smaller headings
       \def\hepp@imgmaxheight{0.2\textheight}#4\par}% and photos in profiles
   \end{minipage}\par
-  \vspace{3mm}\noindent{\color{hepplight}\rule{\textwidth}{0.5pt}}\par}{}
+  \vspace{3mm}\noindent{\color{hepplight}\rule{\textwidth}{0.5pt}}\par
+  \fi}{}
 
 % Article header (title, standfirst, author, tags, cover photo, event box)
 \newcommand\hepp@printheader[1]{%

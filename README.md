@@ -177,7 +177,8 @@ member's profile:
 - **A bit more about you** (optional): a bio, and short answers to prompts
   such as "What inspired you to go into HEPP?" (which gets a slide of its
   own, with the question above the answer). These become the slides after
-  the card and the bio in the newsletter.
+  the card (and appear in the newsletter if the profile is a full intro;
+  see "Committee profiles").
 - **Links and tagging** (optional): handles, ORCID, and whether they're
   happy to be tagged on Instagram. These are written into the file as
   notes for the editor and aren't printed.
@@ -328,8 +329,16 @@ A short biography in two or three paragraphs.
 ![A committee profile card: a coloured band with the photo, an "Introducing" label, the name in red and capitals, coloured tags, and the role at the bottom](docs/images/profile-card.png)
 
 Instagram: a profile card in the style of the existing "Introducing"
-posts, then the bio. Newsletter: photo (cropped to 4:5), name, role, tags
-and bio.
+posts, then the bio.
+
+**Newsletter:** profiles are left out of the A4 newsletter unless the
+profile has the setting `fullintro` (add it to the list in `[ ]`). The
+committee list covers everyone else. With `fullintro`, the newsletter
+shows the full profile: photo (cropped to 4:5), name, role, tags, bio and
+the answers to the questions. Files from the profile form have a
+`% fullintro,` line ready: remove the `%` to switch it on. If none of the
+profiles under an `\issuesection` heading are included, the heading is
+left out too.
 
 The keywords can be any wording. Each kind has its own colour, and they
 always appear in this order, whatever order you type them in:
