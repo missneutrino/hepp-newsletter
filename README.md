@@ -267,9 +267,10 @@ A second paragraph.
 | `when`, `where` | Event date and place. On the Instagram cover the date replaces the issue's month and year at the top, and the place goes under the title. In the newsletter they go in a box. |
 | `link` | An event or Indico link. Appears in the newsletter only (links can't be clicked on Instagram). |
 | `image` | A photo file from `img/`. The Instagram cover becomes this photo with the title on a colour block; the newsletter shows it under the title. |
-| `imagepos` | For the cover photo: if it has to be cropped, keep the `top`, `centre` (default) or `bottom` part. |
+| `imagepos` | For the cover photo: if it has to be cropped, which part to keep. `top`, `centre` (default) or `bottom` for a photo cropped at the top and bottom; `left` or `right` for one cropped at the sides; or a number from 0 to 100 for anything in between (0 = top or left, 50 = middle, 100 = bottom or right). |
 | `titleblock` | For the cover photo: put the colour block with the title at the `bottom` (default) or `top`. |
 | `wholephoto` | For wide cover photos: show the whole photo at full width (nothing cut off) and let the colour block fill the rest of the slide. If the photo is too tall for that, it is cropped as usual and the build log says so. |
+| `photowidth` | Like `wholephoto`, but shows only the middle part of the photo's width, e.g. `photowidth = 80` shows the middle 80%. The sides are trimmed and the photo is taller, so the colour block is shorter. `wholephoto` is the same as `photowidth = 100`. `imagepos` then picks which part of the width is kept (`left`, `right` or a number). |
 | `imagealt` | A short description of the cover photo, used in the alt-text draft. |
 | `fulltitle` | For long titles: the newsletter uses this full title, Instagram uses the short one. Only one title is shown in each. |
 | `bothtitles` | With `fulltitle`: also show the full title under the short one on the Instagram cover (in place of the summary). |
@@ -511,7 +512,13 @@ Older articles that list a content type under `tags` still work.
   across the slide with the caption underneath. Captions shrink to fit.
 - **Cover photos** fill the part of the cover not taken up by the colour
   block. If the photo has to be cropped, `imagepos` chooses which part to
-  keep, and `titleblock = top` moves the colour block to the top:
+  keep, and `titleblock = top` moves the colour block to the top. Wide
+  photos can be shown larger with `wholephoto` or `photowidth`. In the
+  form, all of this is under **Adjust the cover photo**, below the photos:
+  a choice for the title block, a **Photo size** slider and a **Position**
+  slider. The size slider starts at "Fill the space" (the default) and
+  only goes as far as still leaves room for the title; if the photo can't
+  be shown any larger, it is greyed out.
 
   ![The same photo cover four ways: default, imagepos = bottom, titleblock = top, and both together](docs/images/photo-covers.png)
 

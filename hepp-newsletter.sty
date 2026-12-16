@@ -245,11 +245,13 @@
 %  Article options:
 %  \begin{article}[style=..., type=..., subtitle=..., author=..., standfirst=..., tags={A, B},
 %     when=..., where=..., link=..., image=file, fulltitle=..., colour=...,
-%     imagepos=top|centre|bottom, titleblock=top|bottom, short, a4only,
-%     bothtitles, wholephoto]{Title}
+%     imagepos=top|centre|bottom|left|right|0-100, titleblock=top|bottom, short, a4only,
+%     bothtitles, wholephoto, photowidth=80]{Title}
 %  wholephoto: on a photo cover, show the whole photo at full width (no
 %  cropping) and let the colour block fill the rest of the slide.  For
 %  wide photos; if the photo is too tall for that, it is cropped as usual.
+%  photowidth=N: the same, but show only the middle N per cent of the
+%  photo's width (so the photo is taller); wholephoto is photowidth=100.
 %  On the Instagram cover, 'when' replaces the issue's month and year at
 %  the top.  The cover shows only the short title unless 'bothtitles' is
 %  given (then the full title goes under it, in place of the standfirst).
@@ -269,7 +271,8 @@
   short/.code      = {\hepp@shorttrue},
   a4only/.code     = {\hepp@printonlytrue},
   bothtitles/.code = {\hepp@bothtitlestrue},
-  wholephoto/.code = {\hepp@wholephototrue},
+  wholephoto/.code = {\hepp@wholephototrue\def\hepp@wpct{100}},
+  photowidth/.code = {\hepp@wholephototrue\hepp@setwpct{#1}},
   when/.code       = {\def\hepp@a@when{#1}},
   where/.code      = {\def\hepp@a@where{#1}},
   link/.code       = {\def\hepp@a@link{#1}},
@@ -584,28 +587,45 @@
 \AddToShipoutPictureBG{\hepp@canvas{\hepp@drawbg}}
 
 % Fill a full-width strip of the slide with an image, cropped to cover it.
-% {box}{file}{strip bottom}{strip height}{which part to keep: 0 top,
-% 1 centre, 2 bottom -- used when the image is taller than the strip}
+% {box}{file}{strip bottom}{strip height}{position 0-100: which part to keep
+% along the direction that is cropped -- 0 top/left, 50 middle, 100 bottom/right}
 \newlength\hepp@ry \newlength\hepp@rh \newlength\hepp@rtop \newlength\hepp@rmid
 \newcommand\hepp@fillrect[5]{%
   \global\hepp@ry=#3\relax \global\hepp@rh=#4\relax
   \global\hepp@rtop=\dimexpr\hepp@ry+\hepp@rh\relax
-  \global\hepp@rmid=\dimexpr\hepp@ry+\hepp@rh/2\relax
   \begin{scope}
     \clip ([yshift=\hepp@ry]0,0) rectangle ([yshift=\hepp@rtop]1,0);
     \ifdim\dimexpr\numexpr\wd#1*1000/\ht#1\relax sp>
           \dimexpr\numexpr\paperwidth*1000/\hepp@rh\relax sp
-      \node[inner sep=0] at ([yshift=\hepp@rmid]0.5,0) {\includegraphics[height=\hepp@rh]{#2}};
+      % wider than the strip: full height, the sides are cropped
+      \global\hepp@rmid=\dimexpr(\hepp@rh*\wd#1/\ht#1-\paperwidth)*#5/100\relax
+      \node[inner sep=0, anchor=north west] at ([xshift=-\hepp@rmid,yshift=\hepp@rtop]0,0)
+        {\includegraphics[height=\hepp@rh]{#2}};
     \else
-      \ifcase#5\relax
-        \node[inner sep=0, anchor=north] at ([yshift=\hepp@rtop]0.5,0) {\includegraphics[width=\paperwidth]{#2}};\or
-        \node[inner sep=0] at ([yshift=\hepp@rmid]0.5,0) {\includegraphics[width=\paperwidth]{#2}};\or
-        \node[inner sep=0, anchor=south] at ([yshift=\hepp@ry]0.5,0) {\includegraphics[width=\paperwidth]{#2}};\fi
+      % taller than the strip: full width, the top and bottom are cropped
+      \global\hepp@rmid=\dimexpr\hepp@rtop+(\paperwidth*\ht#1/\wd#1-\hepp@rh)*#5/100\relax
+      \node[inner sep=0, anchor=north west] at ([yshift=\hepp@rmid]0,0)
+        {\includegraphics[width=\paperwidth]{#2}};
     \fi
   \end{scope}}
-\newcommand\hepp@fillpage[2]{\hepp@fillrect#1{#2}{\z@}{\paperheight}{1}}
-\def\hepp@posnum@top{0}\def\hepp@posnum@centre{1}\def\hepp@posnum@center{1}
-\def\hepp@posnum@middle{1}\def\hepp@posnum@bottom{2}
+\newcommand\hepp@fillpage[2]{\hepp@fillrect#1{#2}{\z@}{\paperheight}{50}}
+% imagepos: a word or a number from 0 to 100
+\def\hepp@posnum@top{0}\def\hepp@posnum@left{0}\def\hepp@posnum@centre{50}
+\def\hepp@posnum@center{50}\def\hepp@posnum@middle{50}
+\def\hepp@posnum@bottom{100}\def\hepp@posnum@right{100}
+\newcommand\hepp@setpos[1]{%
+  \ifcsname hepp@posnum@#1\endcsname
+    \edef\hepp@posnum{\csname hepp@posnum@#1\endcsname}%
+  \else
+    \if\relax\detokenize\expandafter{\romannumeral-0#1}\relax
+      \edef\hepp@posnum{\number\numexpr#1\relax}%
+      \ifnum\hepp@posnum>100 \def\hepp@posnum{100}\fi
+    \else
+      \PackageWarning{hepp-newsletter}{imagepos should be top, centre, bottom,
+        left, right or a number from 0 to 100}%
+      \def\hepp@posnum{50}%
+    \fi
+  \fi}
 
 % --- Footer: title, slide n/N, progress bar ----------------------------
 \newcommand\hepp@lastslide{\getpagerefnumber{hepp@end@\the\c@hepp@article}}
@@ -771,19 +791,27 @@
 % wholephoto: the photo keeps its shape at full width; the block takes the
 % rest of the slide (if that is more than it needs) and the text is
 % centred in it (\hepp@wextra is the space added above or below the text).
-\newdimen\hepp@wph \newdimen\hepp@wextra
+\newdimen\hepp@wph \newdimen\hepp@wextra \def\hepp@wpct{100}
+\newcommand\hepp@setwpct[1]{%
+  \edef\hepp@wpct{\number\numexpr#1\relax}%
+  \ifnum\hepp@wpct>100 \PackageWarning{hepp-newsletter}{photowidth is a
+    percentage of the photo's width: 100 at most, so 100 is used}%
+    \def\hepp@wpct{100}\fi
+  \ifnum\hepp@wpct<10 \PackageWarning{hepp-newsletter}{photowidth=\hepp@wpct\space
+    is too small; 10 is used}\def\hepp@wpct{10}\fi}
 \newcommand\hepp@wholephotofit{%
   \hepp@wextra=\z@
   \ifhepp@wholephoto
     \hepp@wph=\dimexpr\paperwidth*\ht\hepp@cimgbox/\wd\hepp@cimgbox\relax
+    \hepp@wph=\dimexpr\hepp@wph*100/\hepp@wpct\relax
     \hepp@wextra=\dimexpr\paperheight-\hepp@wph-6pt-\hepp@blockh\relax\relax
     \ifdim\hepp@wextra>\z@
       \global\hepp@blockh=\dimexpr\paperheight-\hepp@wph-6pt\relax
       \hepp@wextra=0.5\hepp@wextra
     \else
       \hepp@wextra=\z@
-      \PackageWarning{hepp-newsletter}{wholephoto: the photo is too tall to
-        show whole with the title block, so it is cropped as usual}%
+      \PackageWarning{hepp-newsletter}{wholephoto/photowidth: the photo would be
+        too tall to fit with the title block, so it is cropped as usual}%
     \fi
   \fi}
 
@@ -838,12 +866,7 @@
   \hepp@pickcolour
   \hepp@usestyle{\hepp@a@style}%
   % photo cover settings
-  \ifcsname hepp@posnum@\hepp@a@imgpos\endcsname
-    \edef\hepp@posnum{\csname hepp@posnum@\hepp@a@imgpos\endcsname}%
-  \else
-    \PackageWarning{hepp-newsletter}{imagepos should be top, centre or bottom}%
-    \def\hepp@posnum{1}%
-  \fi
+  \expandafter\hepp@setpos\expandafter{\hepp@a@imgpos}%
   \def\hepp@tmp{top}\ifx\hepp@a@tb\hepp@tmp\def\hepp@tbtop{1}\else\def\hepp@tbtop{0}\fi
   \ifhepp@printonly\else  % tags, for the alt-text script
     \immediate\write\hepp@slidelog{Tags \the\c@hepp@article: \detokenize\expandafter{\hepp@tags}}%

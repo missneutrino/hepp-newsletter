@@ -44,6 +44,17 @@ input:focus,textarea:focus{outline:2px solid var(--red);outline-offset:1px}
 .photo .thumb{display:block;max-width:100%;max-height:140px;margin:6px 0 2px;border-radius:8px;border:1px solid var(--line)}
 .check{display:flex;gap:8px;align-items:center;font-weight:400;font-size:14px}
 .check input{accent-color:var(--red);width:18px;height:18px}
+details.cover{border:1px solid var(--line);border-radius:10px;background:#fff;margin:10px 0}
+details.cover summary{cursor:pointer;padding:10px 12px;font-weight:600;font-size:14px;list-style-position:inside}
+details.cover summary .hint{display:block;margin-left:1.2em}
+details.cover .inner{padding:0 12px 10px}
+.ctl{margin:12px 0}
+.ctl>label,.ctl>.ctlname{display:block;margin:0 0 4px;font-weight:600;font-size:14px}
+.ctl input[type=range]{width:100%;accent-color:var(--red);margin:0}
+.ends{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted)}
+.ends output{color:var(--ink);font-weight:600}
+.ctl.off{opacity:.45}
+.ctl .choices{margin:0}
 .warn{color:var(--red);font-size:13px;font-weight:600;margin:4px 0}
 .card{aspect-ratio:3/4;border-radius:12px;overflow:hidden;background:#fff;color:#232220;display:flex;flex-direction:column;border:1px solid var(--line);position:relative}
 .card .grp{font-size:11px;text-align:right;line-height:1.3}
@@ -162,20 +173,29 @@ button.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
         <input type="file" id="files" accept=".jpg,.jpeg,.png,image/jpeg,image/png" multiple>
         <p class="warn" id="filewarn" hidden></p>
         <div id="photos"></div>
-        <div id="coveropts" hidden>
-          <label class="check"><input type="checkbox" id="wholephoto"> Show the whole photo (for wide photos: nothing is cut off, and the coloured block fills the rest of the slide)</label>
-          <label>Cover photo: if it has to be cropped, keep the</label>
-          <div class="choices">
-            <label><input type="radio" name="imagepos" value="centre" checked>Middle</label>
-            <label><input type="radio" name="imagepos" value="top">Top</label>
-            <label><input type="radio" name="imagepos" value="bottom">Bottom</label>
+        <details class="cover" id="coveropts" hidden>
+          <summary>Adjust the cover photo <span class="hint" id="coversum"></span></summary>
+          <div class="inner">
+            <div class="ctl">
+              <span class="ctlname">Title block</span>
+              <div class="choices">
+                <label><input type="radio" name="titleblock" value="bottom" checked>Bottom</label>
+                <label><input type="radio" name="titleblock" value="top">Top</label>
+              </div>
+            </div>
+            <div class="ctl" id="sizectl">
+              <label for="wsize">Photo size</label>
+              <input type="range" id="wsize" min="0" max="100" step="5" value="0">
+              <div class="ends"><span>Fill the space</span><output id="sizeout"></output><span>Whole width</span></div>
+            </div>
+            <div class="ctl" id="posctl">
+              <label for="ipos">Position</label>
+              <input type="range" id="ipos" min="0" max="100" step="5" value="50">
+              <div class="ends"><span id="pos0">Top</span><output id="posout"></output><span id="pos1">Bottom</span></div>
+            </div>
+            <p class="hint" id="covernote"></p>
           </div>
-          <label>Title block on the cover photo</label>
-          <div class="choices">
-            <label><input type="radio" name="titleblock" value="bottom" checked>Bottom</label>
-            <label><input type="radio" name="titleblock" value="top">Top</label>
-          </div>
-        </div>
+        </details>
       </fieldset>
 
       <fieldset>
@@ -293,6 +313,20 @@ function baseName(){return slug(v("title"))}
 function photoName(i){const p=photos[i];return `${baseName()}-${i+1}.${p.ext}`}
 
 function typeHTML(){return TYPES.map(([n,c,d])=>`<button type="button" class="tag${d?" dark":""}" style="background:${c}" aria-pressed="${ptype===n}" data-t="${esc(n)}">${esc(n)}</button>`).join("")}
+// Cover photo layout. The photo's own size is read exactly; the photo area left
+// by the title block is taken as about 1080 x 900 px (ratio 1.2), which suits a
+// typical title (a longer title block leaves less; the template then falls back
+// to filling the space, with a warning). A photo wider than that ratio has its
+// sides cropped and can be shown larger
+// ("Photo size": 0 = fill the space, 100 = whole width -> wholephoto; in
+// between -> photowidth, the per cent of the photo's width shown). "Position"
+// (imagepos, 0-100) picks which part is kept along the direction that is cropped.
+const WIDE=1.2;
+function cov(){const cp=photos.find(p=>p.cover), t=+$("wsize").value, pos=+$("ipos").value;
+  if(!cp||!cp.w) return{known:false,wide:false,t:0,pct:0,pos,sides:false,crop:true};
+  const r=cp.w/cp.h, wide=r>WIDE, min=Math.min(100,Math.ceil(100*WIDE/r/5)*5);
+  const pct=wide&&t>0?Math.min(100,Math.round((min+(100-min)*t/100)/5)*5):0;
+  return{known:true,wide,r,t:wide?t:0,pct,pos,sides:wide,crop:pct<100}}
 function newTags(){const seen=new Set([...picked,ptype]);return v("newtag").split(",").map(t=>t.trim()).filter(t=>t&&!seen.has(t)&&(seen.add(t),true))}
 function tagHTML(){return TOPICS.map(([n,c,d])=>`<button type="button" class="tag${d?" dark":""}" style="background:${c}" aria-pressed="${picked.has(n)}" data-t="${esc(n)}">${esc(n)}</button>`).join("")}
 function photoHTML(){return photos.map((p,i)=>`<div class="photo"><div class="name"><span>${esc(p.file.name)} → img/${esc(photoName(i))}</span><button type="button" data-remove="${i}" aria-label="Remove ${esc(p.file.name)}">Remove</button></div><img class="thumb" src="${p.url}" alt="Preview of ${esc(p.file.name)}"><div class="row"><div><label for="pp${i}">Caption</label><input type="text" id="pp${i}" data-i="${i}" data-k="cap" value="${esc(p.cap)}"></div><div><label for="pc${i}">Photo credit</label><input type="text" id="pc${i}" data-i="${i}" data-k="credit" value="${esc(p.credit)}"></div></div><label for="pd${i}">What's in the photo? <span class="hint">one or two lines, for the alt text (read out by screen readers)</span></label><input type="text" id="pd${i}" data-i="${i}" data-k="desc" value="${esc(p.desc)}"><label class="check"><input type="radio" name="cover" data-i="${i}" ${p.cover?"checked":""}> Use as the cover photo</label></div>`).join("")}
@@ -325,9 +359,10 @@ function buildTex(){
   if(cover>=0){
     opt.push(`  image      = ${photoName(cover)},`);
     if(photos[cover].desc) opt.push(`  imagealt   = {${tex(photos[cover].desc.replace(/\s+/g," "))}},`);
-    if(radio("imagepos")!=="centre") opt.push(`  imagepos   = ${radio("imagepos")},`);
+    const C=cov();
+    if(C.crop&&C.pos!==50) opt.push(`  imagepos   = ${C.pos===0?(C.sides?"left":"top"):C.pos===100?(C.sides?"right":"bottom"):C.pos},`);
     if(radio("titleblock")!=="bottom") opt.push(`  titleblock = ${radio("titleblock")},`);
-    if($("wholephoto").checked) opt.push("  wholephoto,");
+    if(C.pct) opt.push(C.pct>=100?"  wholephoto,":`  photowidth = ${C.pct},   % per cent of the photo width shown`);
   }
   const W=whenParts();
   if(W.tex) opt.push(`  when       = {${W.tex}},`);
@@ -369,11 +404,10 @@ function drawCard(){
   const cp=photos.find(p=>p.cover);
   if(cp&&k!=="short"){
     if(!cp.url) cp.url=URL.createObjectURL(cp.file);
-    const top=radio("titleblock")==="top", pos={top:"top",centre:"center",bottom:"bottom"}[radio("imagepos")];
-    const block=`<div class="pb" style="background:${col};color:${dark?"#232220":"#fff"};padding:6% 8%;display:flex;flex-direction:column;gap:5px${$("wholephoto").checked?";flex:1;justify-content:center":""}"><div class="date">${date}</div><div class="ttl">${ttl}</div>${ev?`<div style="font-weight:700;font-size:13px">${esc(ev)}</div>`:""}<div style="display:flex;gap:8px;font-weight:700;font-size:13px"><span>${esc(v("author"))}</span><span style="margin-left:auto;font-size:11px">SWIPE →</span></div><div class="pills">${pillHTML(tg,false,col)}</div></div>`;
+    const top=radio("titleblock")==="top", C=cov(), pos=`${C.pos}% ${C.pos}%`;
+    const block=`<div class="pb" style="background:${col};color:${dark?"#232220":"#fff"};padding:6% 8%;display:flex;flex-direction:column;gap:5px${C.pct?";flex:1;justify-content:center":""}"><div class="date">${date}</div><div class="ttl">${ttl}</div>${ev?`<div style="font-weight:700;font-size:13px">${esc(ev)}</div>`:""}<div style="display:flex;gap:8px;font-weight:700;font-size:13px"><span>${esc(v("author"))}</span><span style="margin-left:auto;font-size:11px">SWIPE →</span></div><div class="pills">${pillHTML(tg,false,col)}</div></div>`;
     const bar='<div style="height:5px;background:#e42313;flex:none"></div>';
-    const whole=$("wholephoto").checked;
-    const img=whole?`<img src="${cp.url}" alt="" style="display:block;width:100%;max-height:62%;object-fit:cover;object-position:${pos};flex:none">`
+    const img=C.pct?`<div style="width:100%;aspect-ratio:${C.r*C.pct/100};max-height:62%;flex:none;background:url('${cp.url}') ${C.pos}% center/${10000/C.pct}% auto no-repeat"></div>`
                    :`<div style="flex:1;min-height:0;background:url('${cp.url}') ${pos}/cover no-repeat"></div>`;
     c.style.background="#fff"; c.innerHTML=top?block+bar+img:img+bar+block; return;
   }
@@ -395,11 +429,20 @@ function update(){
   $("whenshow").textContent=W.text?`Shown as: ${W.text}`:"";
   $("longwarn").hidden=v("title").split(/\s+/).filter(Boolean).length<=8;
   $("coveropts").hidden=!photos.some(p=>p.cover);
+  {const C=cov(), tb=radio("titleblock")==="top"?"title block at top":"title block at bottom";
+   $("sizectl").classList.toggle("off",C.known&&!C.wide); $("wsize").disabled=C.known&&!C.wide;
+   $("posctl").classList.toggle("off",!C.crop); $("ipos").disabled=!C.crop;
+   $("pos0").textContent=C.sides?"Left":"Top"; $("pos1").textContent=C.sides?"Right":"Bottom";
+   const size=!C.pct?"Fill":C.pct>=100?"Whole width":`${C.pct}% of the width`;
+   const posw=C.pos===50?"Middle":C.pos===0?$("pos0").textContent:C.pos===100?$("pos1").textContent:`${C.pos}% from the ${C.sides?"left":"top"}`;
+   $("sizeout").textContent=size; $("posout").textContent=C.crop?posw:"";
+   $("covernote").textContent=!C.known?"":!C.wide?"This photo can't be shown any larger: at full width it would leave too little room for the title, so it fills the space.":C.pct>=100?"The whole photo is shown, so nothing is cropped.":C.pct?"The sides are trimmed; Position picks which part is kept.":"The sides are cropped to fill the space; Position picks which part is kept.";
+   $("coversum").textContent=`${size.toLowerCase()}${C.crop?`, ${posw.toLowerCase()}`:""}, ${tb}`}
   document.querySelectorAll(".photo .name span").forEach((el,i)=>{if(photos[i]) el.textContent=`${photos[i].file.name} → img/${photoName(i)}`});
   drawCard(); $("tex").textContent=buildTex(); save();
 }
-function save(){try{const s={kind:radio("kind"),style:radio("style"),imagepos:radio("imagepos"),titleblock:radio("titleblock"),picked:[...picked],ptype,bothtitles:$("bothtitles").checked,wholephoto:$("wholephoto").checked};FIELDS.forEach(f=>s[f]=$(f).value);localStorage.setItem("hepp-form",JSON.stringify(s))}catch(e){}}
-function load(){try{const s=JSON.parse(localStorage.getItem("hepp-form")||"null");if(!s)return;FIELDS.forEach(f=>{if(s[f]!=null)$(f).value=s[f]});for(const n of["kind","style","imagepos","titleblock"]){const r=document.querySelector(`input[name=${n}][value=${s[n]}]`);if(r)r.checked=true}ptype=s.ptype||"";picked=new Set(s.picked||[]);$("bothtitles").checked=!!s.bothtitles;$("wholephoto").checked=!!s.wholephoto}catch(e){}
+function save(){try{const s={kind:radio("kind"),style:radio("style"),titleblock:radio("titleblock"),picked:[...picked],ptype,bothtitles:$("bothtitles").checked,wsize:$("wsize").value,ipos:$("ipos").value};FIELDS.forEach(f=>s[f]=$(f).value);localStorage.setItem("hepp-form",JSON.stringify(s))}catch(e){}}
+function load(){try{const s=JSON.parse(localStorage.getItem("hepp-form")||"null");if(!s)return;FIELDS.forEach(f=>{if(s[f]!=null)$(f).value=s[f]});for(const n of["kind","style","titleblock"]){const r=document.querySelector(`input[name=${n}][value=${s[n]}]`);if(r)r.checked=true}ptype=s.ptype||"";picked=new Set(s.picked||[]);$("bothtitles").checked=!!s.bothtitles;if(s.wsize!=null)$("wsize").value=s.wsize;$("ipos").value=s.ipos!=null?s.ipos:{top:0,bottom:100}[s.imagepos]??50}catch(e){}
   if(!document.querySelector("input[name=kind]:checked")) document.querySelector("input[name=kind][value=article]").checked=true}
 
 $("types").addEventListener("click",e=>{const b=e.target.closest(".tag");if(!b)return;ptype=b.dataset.t;$("types").innerHTML=typeHTML();update()});
@@ -409,7 +452,8 @@ $("files").addEventListener("change",e=>{
   for(const file of e.target.files){
     const ext=(file.name.split(".").pop()||"").toLowerCase();
     if(!["jpg","jpeg","png"].includes(ext)){bad.push(file.name);continue}
-    photos.push({file,ext:ext==="jpeg"?"jpg":ext,cap:"",credit:"",desc:"",cover:false,url:URL.createObjectURL(file)});
+    const ph={file,ext:ext==="jpeg"?"jpg":ext,cap:"",credit:"",desc:"",cover:false,url:URL.createObjectURL(file)};
+    photos.push(ph); const im=new Image(); im.onload=()=>{ph.w=im.naturalWidth;ph.h=im.naturalHeight;update()}; im.src=ph.url;
   }
   $("filewarn").hidden=!bad.length; $("filewarn").textContent=bad.length?`Not added (please convert to JPG or PNG): ${bad.join(", ")}`:"";
   e.target.value=""; $("photos").innerHTML=photoHTML(); update();
@@ -460,7 +504,7 @@ $("dlzip").addEventListener("click",async()=>{
   saveBlob(makeZip(files),`${name}.zip`);
   $("status").textContent=`Saved ${name}.zip${photos.length?` with ${photos.length} photo(s)`:""}. Upload it where the editor asked.`;
 });
-$("reset").addEventListener("click",()=>{FIELDS.forEach(f=>$(f).value="");$("bothtitles").checked=false;$("wholephoto").checked=false;picked=new Set();ptype="";photos=[];document.querySelector("input[name=kind][value=article]").checked=true;document.querySelector("input[name=style][value=block]").checked=true;document.querySelector("input[name=imagepos][value=centre]").checked=true;document.querySelector("input[name=titleblock][value=bottom]").checked=true;$("types").innerHTML=typeHTML();$("tags").innerHTML=tagHTML();$("photos").innerHTML="";update();$("status").textContent="Cleared."});
+$("reset").addEventListener("click",()=>{FIELDS.forEach(f=>$(f).value="");$("bothtitles").checked=false;$("wsize").value=0;$("ipos").value=50;$("coveropts").open=false;picked=new Set();ptype="";photos=[];document.querySelector("input[name=kind][value=article]").checked=true;document.querySelector("input[name=style][value=block]").checked=true;document.querySelector("input[name=titleblock][value=bottom]").checked=true;$("types").innerHTML=typeHTML();$("tags").innerHTML=tagHTML();$("photos").innerHTML="";update();$("status").textContent="Cleared."});
 
 // Read the shared list (tags.tex) when the form is online; offline, the
 // copy above is used.
