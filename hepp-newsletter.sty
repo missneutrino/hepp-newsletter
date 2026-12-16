@@ -66,10 +66,13 @@
     \@tempcnta=\c@hepp@article \advance\@tempcnta\m@ne
     \@tempcntb=\@tempcnta \divide\@tempcntb 7 \multiply\@tempcntb 7
     \advance\@tempcnta-\@tempcntb
-    \edef\hepp@tmpc{\hepp@cyclecolour{\the\@tempcnta}}%
+    % next colour in turn, skipping any colour used by this item's tags
+    \hepp@pickfree{\the\@tempcnta}\hepp@tmpc
   \else
     \let\hepp@tmpc\hepp@forcedcolour
   \fi
+  \hepp@setclash\hepp@tmpc   % any tag still in this colour is drawn grey
+  \edef\hepp@bgname{\hepp@tmpc}\global\let\hepp@bgname\hepp@bgname
   \hepp@setfg{\hepp@tmpc}\hepp@tmpfg
   \xglobal\colorlet{heppart}{\hepp@tmpc}%
   \xglobal\colorlet{heppartfg}{\hepp@tmpfg}}
@@ -81,35 +84,22 @@
      inner xsep=0.7em, inner ysep=0.3em, font=\bfseries, hepppill]{\MakeUppercase{#2}};}
 
 % ---------------------------------------------------------------------
-%  Tags: a fixed list, each with its own colour.  Add more in issue.tex
-%  with \DefineTag{Name}{colour}; unknown tags show grey with a warning.
+%  Content types and tags (physics topics): fixed lists, each name with
+%  its own colour.  The lists live in tags.tex in the main folder, shared
+%  by every issue and read by the online form; add new ones there.
+%    \DefineType{Name}{colour}   a content type: an article has one,
+%                                given with type=..., and shown first
+%    \DefineTag{Name}{colour}    a tag (physics topic): tags={A, B}
+%  A name that isn't defined still appears (in the next palette colour)
+%  with a warning in the log.  Grey (heppgrey) is reserved for "In
+%  memoriam" and for a tag that would match the background colour.
 % ---------------------------------------------------------------------
 \newcommand\DefineTag[2]{%
   \expandafter\gdef\csname hepp@tag@\detokenize{#1}\endcsname{#2}}
-\DefineTag{Annual conference}{iopdarkblue}
-\DefineTag{Save the date}{iopyellow}
-\DefineTag{Event report}{iopteal}
-\DefineTag{Prizes}{iopyellow}
-\DefineTag{Call for nominations}{ioporange}
-\DefineTag{Funding call}{iopgreen}
-\DefineTag{Committee}{iopcerise}
-\DefineTag{Group news}{iopskyblue}
-\DefineTag{News}{iopskyblue}
-\DefineTag{In memoriam}{heppgrey}
-\DefineTag{History}{iopcerise}
-\DefineTag{Theory}{iopdarkblue}
-\DefineTag{Flavour}{iopcerise}
-\DefineTag{Neutrinos}{iopskyblue}
-\DefineTag{Collider physics}{ioporange}
-\DefineTag{Detectors}{iopteal}
-\DefineTag{Accelerators}{iopgreen}
-\DefineTag{Computing & AI}{iopskyblue}
-\DefineTag{Astroparticle}{iopdarkblue}
-\DefineTag{Cosmology & gravity}{iopcerise}
-\DefineTag{Outreach}{ioporange}
-\DefineTag{Early career}{iopgreen}
-\DefineTag{Policy & funding}{iopyellow}
-\DefineTag{CERN}{iopskyblue}
+\newcommand\DefineType[2]{\DefineTag{#1}{#2}%
+  \expandafter\gdef\csname hepp@type@\detokenize{#1}\endcsname{#2}}
+\InputIfFileExists{tags.tex}{}{\PackageWarning{hepp-newsletter}{tags.tex
+  (the list of content types and tags) not found in the main folder}}
 
 \def\hepp@tags{}
 \newcommand\hepp@tagfont{\fontsize{13}{22}\selectfont}
@@ -120,6 +110,17 @@
 \cs_new_protected:Npn \hepp_map_tags:n #1 { \clist_map_inline:nn {#1} { \hepp@onetag{##1} } }
 \cs_new_eq:NN \hepp@maptags \hepp_map_tags:n
 \ExplSyntaxOff
+% A tag that isn't in tags.tex: the next palette colour (never grey, and
+% never the background colour)
+\newcommand\hepp@newtagcolour{%
+  \@tempcntb=\hepp@tagn \divide\@tempcntb 7 \multiply\@tempcntb 7
+  \@tempcntb=-\@tempcntb \advance\@tempcntb\hepp@tagn
+  \edef\hepp@tc{\hepp@cyclecolour{\the\@tempcntb}}%
+  \ifx\hepp@tc\hepp@bgname
+    \advance\@tempcntb\@ne \ifnum\@tempcntb=7 \@tempcntb=\z@\fi
+    \edef\hepp@tc{\hepp@cyclecolour{\the\@tempcntb}}%
+  \fi}
+\def\hepp@bgname{}
 \newcommand\hepp@onetag[1]{%
   \ifhepp@freetags
     \@tempcntb=\hepp@tagn \divide\@tempcntb 7 \multiply\@tempcntb 7
@@ -129,11 +130,12 @@
     \ifcsname hepp@tag@\detokenize{#1}\endcsname
       \edef\hepp@tc{\csname hepp@tag@\detokenize{#1}\endcsname}%
     \else
-      \PackageWarning{hepp-newsletter}{Tag `\detokenize{#1}' is not in the
-        tag list. Check the spelling, or add it with \string\DefineTag}%
-      \def\hepp@tc{heppgrey}%
+      \PackageWarning{hepp-newsletter}{Tag `\detokenize{#1}' is not in
+        tags.tex. Check the spelling, or add it there with \string\DefineTag}%
+      \hepp@newtagcolour
     \fi
   \fi
+  \hepp@declash
   \hepp@setfg{\hepp@tc}\hepp@tf
   \hepp@pill{\hepp@tc}{\detokenize{#1}}{\hepp@tf}%
   \hskip 0.35em plus 0.2em\relax
@@ -148,6 +150,56 @@
       { \tl_gput_right:Nn \hepp@ktags { \hepp@ktag {#1} {##1} }
         \tl_gput_right:Nn \hepp@ktaglist { ##1, } } }
 \cs_new_eq:NN \hepp@addktags \hepp_add_ktags:nn
+% Colours used by the current article's tags, as ",colour,colour,...".
+% Only article tags (\hepp@tags) count: profiles keep the plain rotation,
+% since their tags sit on white beside the colour band.
+\tl_new:N \g_hepp_used_tl
+\bool_new:N \l_hepp_found_bool
+\cs_new_protected:Npn \hepp_used_colours:
+  {
+    \tl_gset:Nn \g_hepp_used_tl { , }
+    \exp_args:No \clist_map_inline:nn { \hepp@tags }
+      {
+        \cs_if_exist:cT { hepp@tag@ \tl_to_str:n {##1} }
+          { \tl_gput_right:Nx \g_hepp_used_tl { \use:c { hepp@tag@ \tl_to_str:n {##1} } , } }
+      }
+  }
+% \hepp@pickfree{start}\macro : the first palette colour from position
+% "start" on that no tag uses (or the start colour if they all are)
+\cs_new_protected:Npn \hepp_pick_free:nN #1#2
+  {
+    \hepp_used_colours:
+    \bool_set_false:N \l_hepp_found_bool
+    \tl_set:Nx #2 { \hepp@cyclecolour {#1} }
+    \int_step_inline:nn { 7 }
+      {
+        \bool_if:NF \l_hepp_found_bool
+          {
+            \tl_set:Nx \l_tmpb_tl { , \hepp@cyclecolour { \int_mod:nn { #1 + ##1 - 1 } { 7 } } , }
+            \exp_args:NNV \tl_if_in:NnF \g_hepp_used_tl \l_tmpb_tl
+              {
+                \bool_set_true:N \l_hepp_found_bool
+                \tl_set:Nx #2 { \hepp@cyclecolour { \int_mod:nn { #1 + ##1 - 1 } { 7 } } }
+              }
+          }
+      }
+  }
+\cs_new_eq:NN \hepp@pickfree \hepp_pick_free:nN
+% \hepp@setclash\macro : if an article tag uses the chosen background
+% colour (all seven colours taken, or colour=... set by hand), remember it,
+% so that \hepp@declash draws those tags grey instead.
+\tl_new:N \g_hepp_clash_tl
+\cs_new_protected:Npn \hepp_set_clash:N #1
+  {
+    \hepp_used_colours:
+    \tl_set:Nx \l_tmpb_tl { , #1 , }
+    \exp_args:NNV \tl_if_in:NnTF \g_hepp_used_tl \l_tmpb_tl
+      { \tl_gset:Nx \g_hepp_clash_tl {#1} }
+      { \tl_gclear:N \g_hepp_clash_tl }
+  }
+\cs_new_eq:NN \hepp@setclash \hepp_set_clash:N
+\cs_new_protected:Npn \hepp@declash
+  { \tl_if_eq:NNT \hepp@tc \g_hepp_clash_tl { \def\hepp@tc{heppgrey} } }
 \ExplSyntaxOff
 \newcommand\hepp@ktag[2]{%
   \if\relax\detokenize{#1}\relax
@@ -191,20 +243,24 @@
 
 % ---------------------------------------------------------------------
 %  Article options:
-%  \begin{article}[style=..., subtitle=..., author=..., standfirst=..., tags={A, B},
+%  \begin{article}[style=..., type=..., subtitle=..., author=..., standfirst=..., tags={A, B},
 %     when=..., where=..., link=..., image=file, fulltitle=..., colour=...,
 %     imagepos=top|centre|bottom, titleblock=top|bottom, short, a4only,
-%     bothtitles]{Title}
+%     bothtitles, wholephoto]{Title}
+%  wholephoto: on a photo cover, show the whole photo at full width (no
+%  cropping) and let the colour block fill the rest of the slide.  For
+%  wide photos; if the photo is too tall for that, it is cropped as usual.
 %  On the Instagram cover, 'when' replaces the issue's month and year at
 %  the top.  The cover shows only the short title unless 'bothtitles' is
 %  given (then the full title goes under it, in place of the standfirst).
 % ---------------------------------------------------------------------
-\newif\ifhepp@short \newif\ifhepp@printonly \newif\ifhepp@bothtitles
+\newif\ifhepp@short \newif\ifhepp@printonly \newif\ifhepp@bothtitles \newif\ifhepp@wholephoto
 \def\hepp@coverimg{}\newsavebox\hepp@cimgbox
 \pgfkeys{/hepp/article/.cd,
   style/.code      = {\def\hepp@a@style{#1}},
   author/.code     = {\def\hepp@a@author{#1}},
   subtitle/.code   = {\def\hepp@a@sub{#1}},
+  type/.code       = {\def\hepp@a@type{#1}},
   fulltitle/.code  = {\def\hepp@a@full{#1}},
   standfirst/.code = {\def\hepp@a@stand{#1}},
   tags/.code       = {\gdef\hepp@tags{#1}},
@@ -213,6 +269,7 @@
   short/.code      = {\hepp@shorttrue},
   a4only/.code     = {\hepp@printonlytrue},
   bothtitles/.code = {\hepp@bothtitlestrue},
+  wholephoto/.code = {\hepp@wholephototrue},
   when/.code       = {\def\hepp@a@when{#1}},
   where/.code      = {\def\hepp@a@where{#1}},
   link/.code       = {\def\hepp@a@link{#1}},
@@ -221,11 +278,22 @@
   titleblock/.code = {\def\hepp@a@tb{#1}}}
 \newcommand\hepp@setkeys[1]{%
   \let\hepp@a@style\hepp@defaultstyle
-  \def\hepp@a@author{}\def\hepp@a@stand{}\def\hepp@a@full{}\def\hepp@a@sub{}%
+  \def\hepp@a@author{}\def\hepp@a@stand{}\def\hepp@a@full{}\def\hepp@a@sub{}\def\hepp@a@type{}\gdef\hepp@tags{}%
   \def\hepp@a@when{}\def\hepp@a@where{}\def\hepp@a@link{}%
   \def\hepp@a@imgpos{centre}\def\hepp@a@tb{bottom}\def\hepp@a@imgalt{}%
-  \hepp@shortfalse\hepp@printonlyfalse\hepp@bothtitlesfalse\gdef\hepp@forcedcolour{}%
-  \pgfkeys{/hepp/article/.cd,#1}}
+  \hepp@shortfalse\hepp@printonlyfalse\hepp@bothtitlesfalse\hepp@wholephotofalse\gdef\hepp@forcedcolour{}%
+  \pgfkeys{/hepp/article/.cd,#1}%
+  % the content type goes first in the list of pills
+  \hepp@ifblank\hepp@a@type{}{%
+    \ifx\hepp@tags\@empty
+      \xdef\hepp@tags{\unexpanded\expandafter{\hepp@a@type}}%
+    \else
+      \xdef\hepp@tags{\unexpanded\expandafter{\hepp@a@type}, \unexpanded\expandafter{\hepp@tags}}%
+    \fi
+    \ifcsname hepp@type@\detokenize\expandafter{\hepp@a@type}\endcsname\else
+      \PackageWarning{hepp-newsletter}{Content type `\detokenize\expandafter{\hepp@a@type}'
+        is not in tags.tex. Check the spelling, or add it there with \string\DefineType}%
+    \fi}}
 \hepp@setkeys{}
 % "8-10 April 2026 · Edinburgh"
 \newcommand\hepp@eventtext{\hepp@a@when\hepp@ifblank\hepp@a@when{}{%
@@ -685,14 +753,38 @@
   \ifnum\hepp@tbtop=1
     % block reaches from the slide top to just below the text
     \global\hepp@blockh=\dimexpr 0.8in+\ht\hepp@cblock+\dp\hepp@cblock+0.35in\relax
-    \global\hepp@blockhb=\dimexpr\hepp@blockh+6pt\relax
-    \noindent\usebox\hepp@cblock\par\hepp@pintop\vspace*{\fill}%
   \else
     % block reaches from the slide bottom to just above the text
     \global\hepp@blockh=\dimexpr 1.15in + 0.03\textheight - \hepp@photodrop
        + \ht\hepp@cblock + \dp\hepp@cblock + 0.4in\relax
-    \global\hepp@blockhb=\dimexpr\hepp@blockh+6pt\relax
-    \vspace*{\fill}\noindent\usebox\hepp@cblock\par\vspace*{-\hepp@photodrop}%
+  \fi
+  \hepp@wholephotofit
+  \global\hepp@blockhb=\dimexpr\hepp@blockh+6pt\relax
+  \ifnum\hepp@tbtop=1
+    \noindent\raisebox{\z@}[\dimexpr\ht\hepp@cblock+\hepp@wextra\relax][\dp\hepp@cblock]{\usebox\hepp@cblock}\par
+    \hepp@pintop\vspace*{\fill}%
+  \else
+    \vspace*{\fill}\noindent
+    \raisebox{\z@}[\ht\hepp@cblock][\dimexpr\dp\hepp@cblock+\hepp@wextra\relax]{\usebox\hepp@cblock}\par
+    \vspace*{-\hepp@photodrop}%
+  \fi}
+% wholephoto: the photo keeps its shape at full width; the block takes the
+% rest of the slide (if that is more than it needs) and the text is
+% centred in it (\hepp@wextra is the space added above or below the text).
+\newdimen\hepp@wph \newdimen\hepp@wextra
+\newcommand\hepp@wholephotofit{%
+  \hepp@wextra=\z@
+  \ifhepp@wholephoto
+    \hepp@wph=\dimexpr\paperwidth*\ht\hepp@cimgbox/\wd\hepp@cimgbox\relax
+    \hepp@wextra=\dimexpr\paperheight-\hepp@wph-6pt-\hepp@blockh\relax\relax
+    \ifdim\hepp@wextra>\z@
+      \global\hepp@blockh=\dimexpr\paperheight-\hepp@wph-6pt\relax
+      \hepp@wextra=0.5\hepp@wextra
+    \else
+      \hepp@wextra=\z@
+      \PackageWarning{hepp-newsletter}{wholephoto: the photo is too tall to
+        show whole with the title block, so it is cropped as usual}%
+    \fi
   \fi}
 
 % --- Short article: everything on one slide -----------------------------

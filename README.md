@@ -51,6 +51,7 @@ template does the layout, colours and slide splitting for both versions.
 | `hepp-newsletter.sty` | The template itself (all the design). You normally never edit it. |
 | `template/` | A blank issue. **Copy this folder to start a new issue.** |
 | `issues/2025-12/` | The December 2025 newsletter, as a complete worked example. |
+| `tags.tex` | The list of content types and tags, with their colours. Shared by all issues and read by the article form. |
 | `committee/` | Everyone's committee profile, shared by all issues (photos in `committee/img/`). |
 | `form/index.html` | A fill-in form for articles and notices. It produces a ready-made article file. |
 | `form/profile.html` | A fill-in form for committee profiles. |
@@ -134,7 +135,7 @@ Contributors:
 
 1. choose what they're sending (article, short notice, or newsletter-only)
    and the look,
-2. fill in the fields (title, text, event details, tags, a quote, a box,
+2. fill in the fields (title, text, event details, content type, tags, a quote, a box,
    and optionally a draft Instagram caption),
 3. add their photos, with a caption and a short description of each (the
    description is used for the alt text),
@@ -215,8 +216,10 @@ Pages for the repository (Settings → Pages) and the form will be at
 `https://<account>.github.io/<repository>/form/`, and the profile form at
 `https://<account>.github.io/<repository>/form/profile.html`.
 
-> If the tag list in `hepp-newsletter.sty` changes, update the matching
-> list near the top of the script in `form/index.html`. The profile tag
+> The online form reads the content types and tags from `tags.tex`, so
+> adding one there is enough. (Opened from your own computer as a file, the
+> form uses a built-in copy of the list instead; that copy is near the top
+> of the script in `form/index.html`.) The profile tag
 > colours are listed in both `hepp-newsletter.sty` (`\hepp@kc@...`) and
 > `form/profile.html` (`KINDS`); keep those in step too. The quotation-mark
 > and dash conversion is in both forms (`tex=` near the top of each
@@ -236,7 +239,8 @@ Delete any settings you don't need.
   style      = block,                   % look of the slides (see "Styles")
   standfirst = {One-sentence summary.},
   author     = {By Jane Smith},
-  tags       = {Event report, Theory},   % from the tag list below
+  type       = {Event report},           % content type: exactly one (see "Content types and tags")
+  tags       = {Theory},                 % physics topics
   when       = {8--10 April 2026},       % for events
   where      = {Edinburgh},
   link       = {https://indico.global/event/12345/},
@@ -258,18 +262,20 @@ A second paragraph.
 | `subtitle` | A short line printed directly under the title, in the newsletter and on every Instagram cover (including photo covers and short notices). |
 | `standfirst` | A one-sentence summary under the title. |
 | `author` | The author line. Leave it out if there isn't one. |
-| `tags` | Coloured labels, chosen from the tag list. Put the list in `{ }`. |
+| `type` | What kind of item this is, e.g. `Event report` or `Funding call`. Exactly one, from `tags.tex`. It looks like a tag and is always shown first. |
+| `tags` | Physics topics, from `tags.tex`. Put the list in `{ }`, separated by commas. |
 | `when`, `where` | Event date and place. On the Instagram cover the date replaces the issue's month and year at the top, and the place goes under the title. In the newsletter they go in a box. |
 | `link` | An event or Indico link. Appears in the newsletter only (links can't be clicked on Instagram). |
 | `image` | A photo file from `img/`. The Instagram cover becomes this photo with the title on a colour block; the newsletter shows it under the title. |
 | `imagepos` | For the cover photo: if it has to be cropped, keep the `top`, `centre` (default) or `bottom` part. |
 | `titleblock` | For the cover photo: put the colour block with the title at the `bottom` (default) or `top`. |
+| `wholephoto` | For wide cover photos: show the whole photo at full width (nothing cut off) and let the colour block fill the rest of the slide. If the photo is too tall for that, it is cropped as usual and the build log says so. |
 | `imagealt` | A short description of the cover photo, used in the alt-text draft. |
 | `fulltitle` | For long titles: the newsletter uses this full title, Instagram uses the short one. Only one title is shown in each. |
 | `bothtitles` | With `fulltitle`: also show the full title under the short one on the Instagram cover (in place of the summary). |
 | `short` | Puts the whole Instagram post on **one slide**. For brief notices. |
 | `a4only` | No Instagram post at all (for example, the editorial or an obituary). |
-| `colour` | Normally each article gets the next colour automatically; this picks one, e.g. `colour = iopteal`. |
+| `colour` | Normally each article gets the next colour automatically, skipping any colour its tags use, so a tag never matches the background. This picks one instead, e.g. `colour = iopteal`. If a tag then has the same colour as the background (or an article's tags use all seven colours), that tag is shown in grey. |
 
 ### Things you can put in the text
 
@@ -423,21 +429,47 @@ a different heading, write e.g. `\committeelist[Your committee]`.
 
 ---
 
-## Tags
+## Content types and tags
 
-Article tags come from a fixed list, so each one always has the same
-colour:
+Each article has **one content type** (`type = {...}`) and, optionally,
+some **tags** for physics topics (`tags = {...}`). Both appear as coloured
+labels, with the content type first. Both lists are kept in `tags.tex` in
+the main folder, so they are shared by every issue, and the article form
+reads the same file, so its buttons always match.
+
+Content types:
 
 > Annual conference · Save the date · Event report · Prizes ·
 > Call for nominations · Funding call · Committee · Group news · News ·
-> In memoriam · History · Theory · Flavour · Neutrinos · Collider physics ·
-> Detectors · Accelerators · Computing & AI · Astroparticle ·
-> Cosmology & gravity · Outreach · Early career · Policy & funding · CERN
+> In memoriam
 
-Spell them exactly as above. A tag that isn't on the list still appears
-(in grey) and a warning is written to the log, which catches typos. To add
-a new tag for everyone, add a line to `issue.tex`, e.g.
-`\DefineTag{Masterclasses}{ioporange}`.
+Tags:
+
+> Theory · Flavour · Neutrinos · Collider physics · Detectors ·
+> Accelerators · Computing & AI · Astroparticle · Cosmology & gravity ·
+> CERN · History · Outreach · Early career · Policy & funding
+
+An article can have as many tags as you like; they wrap onto extra lines. In the form, contributors can suggest new tags, separated by commas.
+
+Spell them exactly as in `tags.tex`. A name that isn't in the file still
+appears, in the next free palette colour, and a warning is written to the
+log, which catches typos.
+
+**To add one for good**, add a line to `tags.tex`:
+
+```latex
+\DefineTag{Masterclasses}{ioporange}     % a topic tag
+\DefineType{Obituary}{heppgrey}          % a content type
+```
+
+The colour is one of `iopdarkblue`, `iopskyblue`, `iopcerise`,
+`ioporange`, `iopyellow`, `iopgreen`, `iopteal`. Grey (`heppgrey`) is kept
+for *In memoriam*, and for the rare case where a tag would otherwise
+match a hand-picked background colour. To move a name between the two
+lists, change `\DefineTag` to `\DefineType` (or back). Once `tags.tex` is
+pushed to GitHub, the online form shows the new entry too.
+
+Older articles that list a content type under `tags` still work.
 
 ---
 
@@ -545,8 +577,8 @@ article file; the problem is usually on or just before that line.
 ## For whoever maintains the template
 
 - All design lives in `hepp-newsletter.sty`, with comments in each section.
-  Colours are defined near the top (`\definecolor` lines); the tag list
-  follows them.
+  Colours are defined near the top (`\definecolor` lines). The content
+  types and tags are in `tags.tex`, which the template loads.
 - The IOP palette values come from the swatch page in the group's Canva
   files; the red (#E42313) and text colour (#232220) were sampled from the
   same files rather than taken from an official style guide.

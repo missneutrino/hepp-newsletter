@@ -129,9 +129,13 @@ button.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
         </fieldset>
 
         <fieldset>
-          <legend>Tags <span class="hint">pick up to three</span></legend>
+          <legend>Content type and tags</legend>
+          <label>Content type <span class="hint">pick one: what kind of item is it?</span></label>
+          <div class="tags" id="types"></div>
+          <p class="warn" id="typewarn" hidden>Pick a content type.</p>
+          <label>Tags <span class="hint">what is it about? Pick as many as fit</span></label>
           <div class="tags" id="tags"></div>
-          <label for="newtag">Suggest another tag <span class="hint">optional</span></label>
+          <label for="newtag">Suggest another tag <span class="hint">optional: separate several with commas. The editor can add them to the list for good</span></label>
           <input type="text" id="newtag">
         </fieldset>
 
@@ -159,6 +163,7 @@ button.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
         <p class="warn" id="filewarn" hidden></p>
         <div id="photos"></div>
         <div id="coveropts" hidden>
+          <label class="check"><input type="checkbox" id="wholephoto"> Show the whole photo (for wide photos: nothing is cut off, and the coloured block fills the rest of the slide)</label>
           <label>Cover photo: if it has to be cropped, keep the</label>
           <div class="choices">
             <label><input type="radio" name="imagepos" value="centre" checked>Middle</label>
@@ -205,7 +210,12 @@ button.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
 <script>
 {
 // ---- tag list: keep in step with the \DefineTag lines in hepp-newsletter.sty
-const TAGS=[["Annual conference","#232996"],["Save the date","#ffcc00",1],["Event report","#009999"],["Prizes","#ffcc00",1],["Call for nominations","#ff9900",1],["Funding call","#99cc33",1],["Committee","#990099"],["Group news","#0099cc"],["News","#0099cc"],["In memoriam","#5c6370"],["History","#990099"],["Theory","#232996"],["Flavour","#990099"],["Neutrinos","#0099cc"],["Collider physics","#ff9900",1],["Detectors","#009999"],["Accelerators","#99cc33",1],["Computing & AI","#0099cc"],["Astroparticle","#232996"],["Cosmology & gravity","#990099"],["Outreach","#ff9900",1],["Early career","#99cc33",1],["Policy & funding","#ffcc00",1],["CERN","#0099cc"]];
+// Content types and tags.  These are a copy of tags.tex (main folder);
+// when the form is online it reads tags.tex itself (loadTagList, below),
+// so new ones added there appear here without editing this file.
+let TYPES=[["Annual conference","#232996"],["Save the date","#ffcc00",1],["Event report","#009999"],["Prizes","#ffcc00",1],["Call for nominations","#ff9900",1],["Funding call","#99cc33",1],["Committee","#990099"],["Group news","#0099cc"],["News","#0099cc"],["In memoriam","#5c6370"]];
+let TOPICS=[["Theory","#232996"],["Flavour","#990099"],["Neutrinos","#0099cc"],["Collider physics","#ff9900",1],["Detectors","#009999"],["Accelerators","#99cc33",1],["Computing & AI","#0099cc"],["Astroparticle","#232996"],["Cosmology & gravity","#990099"],["CERN","#0099cc"],["History","#990099"],["Outreach","#ff9900",1],["Early career","#99cc33",1],["Policy & funding","#ffcc00",1]];
+let TAGS=[...TYPES,...TOPICS];
 const CYCLE=[["#232996"],["#990099"],["#009999"],["#ff9900",1],["#0099cc"],["#ffcc00",1],["#99cc33",1]];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -252,7 +262,7 @@ function htmlToText(html){
 }
 const raw=s=>String(s).trim().replace(/[{},]/g," ");
 const slug=s=>String(s).toLowerCase().normalize("NFKD").replace(/[^\w\s-]/g,"").trim().replace(/[\s_]+/g,"-").replace(/-+/g,"-").slice(0,40)||"article";
-let picked=new Set(), photos=[];   // photos: {file, ext, cap, credit, cover}
+let picked=new Set(), ptype="", photos=[];   // photos: {file, ext, cap, credit, cover}
 const FIELDS=["title","subtitle","fulltitle","author","standfirst","wstart","wend","wother","where","link","newtag","body","quote","quoteby","boxtitle","boxtext","igcaption","sname","semail"];
 const v=id=>$(id).value.trim();
 // ---- event date in the newsletter's style --------------------------------
@@ -282,7 +292,9 @@ const paras=t=>t.split(/\n\s*\n/).map(s=>s.trim()).filter(Boolean);
 function baseName(){return slug(v("title"))}
 function photoName(i){const p=photos[i];return `${baseName()}-${i+1}.${p.ext}`}
 
-function tagHTML(){return TAGS.map(([n,c,d])=>`<button type="button" class="tag${d?" dark":""}" style="background:${c}" aria-pressed="${picked.has(n)}" data-t="${esc(n)}">${esc(n)}</button>`).join("")}
+function typeHTML(){return TYPES.map(([n,c,d])=>`<button type="button" class="tag${d?" dark":""}" style="background:${c}" aria-pressed="${ptype===n}" data-t="${esc(n)}">${esc(n)}</button>`).join("")}
+function newTags(){const seen=new Set([...picked,ptype]);return v("newtag").split(",").map(t=>t.trim()).filter(t=>t&&!seen.has(t)&&(seen.add(t),true))}
+function tagHTML(){return TOPICS.map(([n,c,d])=>`<button type="button" class="tag${d?" dark":""}" style="background:${c}" aria-pressed="${picked.has(n)}" data-t="${esc(n)}">${esc(n)}</button>`).join("")}
 function photoHTML(){return photos.map((p,i)=>`<div class="photo"><div class="name"><span>${esc(p.file.name)} → img/${esc(photoName(i))}</span><button type="button" data-remove="${i}" aria-label="Remove ${esc(p.file.name)}">Remove</button></div><img class="thumb" src="${p.url}" alt="Preview of ${esc(p.file.name)}"><div class="row"><div><label for="pp${i}">Caption</label><input type="text" id="pp${i}" data-i="${i}" data-k="cap" value="${esc(p.cap)}"></div><div><label for="pc${i}">Photo credit</label><input type="text" id="pc${i}" data-i="${i}" data-k="credit" value="${esc(p.credit)}"></div></div><label for="pd${i}">What's in the photo? <span class="hint">one or two lines, for the alt text (read out by screen readers)</span></label><input type="text" id="pd${i}" data-i="${i}" data-k="desc" value="${esc(p.desc)}"><label class="check"><input type="radio" name="cover" data-i="${i}" ${p.cover?"checked":""}> Use as the cover photo</label></div>`).join("")}
 
 // ---- build the article file -------------------------------------------
@@ -307,13 +319,15 @@ function buildTex(){
   if(v("fulltitle")&&$("bothtitles").checked) opt.push("  bothtitles,");
   if(v("author")) opt.push(`  author     = {${tex(v("author"))}},`);
   if(v("standfirst")) opt.push(`  standfirst = {${tex(v("standfirst"))}},`);
-  const tg=[...picked]; if(v("newtag")) tg.push(raw(v("newtag")));
-  if(tg.length) opt.push(`  tags       = {${tg.join(", ")}},${v("newtag")?"   % new tag: the editor adds it with \\DefineTag":""}`);
+  if(ptype) opt.push(`  type       = {${ptype}},`);
+  const nt=newTags(), tg=[...picked,...nt.map(raw)];
+  if(tg.length) opt.push(`  tags       = {${tg.join(", ")}},${nt.length?`   % new tag${nt.length>1?"s":""}: the editor can add ${nt.length>1?"them":"it"} to tags.tex`:""}`);
   if(cover>=0){
     opt.push(`  image      = ${photoName(cover)},`);
     if(photos[cover].desc) opt.push(`  imagealt   = {${tex(photos[cover].desc.replace(/\s+/g," "))}},`);
     if(radio("imagepos")!=="centre") opt.push(`  imagepos   = ${radio("imagepos")},`);
     if(radio("titleblock")!=="bottom") opt.push(`  titleblock = ${radio("titleblock")},`);
+    if($("wholephoto").checked) opt.push("  wholephoto,");
   }
   const W=whenParts();
   if(W.tex) opt.push(`  when       = {${W.tex}},`);
@@ -339,22 +353,28 @@ function buildTex(){
 }
 
 // ---- preview card -------------------------------------------------------
-function pillHTML(list,free){return list.map((t,i)=>{let c,d;if(free){[c,d]=CYCLE[(i+1)%7]}else{const f=TAGS.find(x=>x[0]===t);c=f?f[1]:"#5c6370";d=f&&f[2]}return `<span class="pill${d?" dark":""}" style="background:${c}">${esc(t)}</span>`}).join("")}
+function pillHTML(list,free,bg){return list.map((t,i)=>{let c,d;const f=!free&&TAGS.find(x=>x[0]===t);if(f){c=f[1];d=f[2]}else{let j=(i+1)%7;if(bg&&CYCLE[j][0]===bg)j=(j+1)%7;[c,d]=CYCLE[j]}return `<span class="pill${d?" dark":""}" style="background:${c}">${esc(t)}</span>`}).join("")}
 function drawCard(){
   const k=radio("kind"), c=$("card");
-  const st=radio("style"), tg=[...picked]; if(v("newtag")) tg.push(v("newtag"));
-  const f=TAGS.find(x=>x[0]===tg[0]), col=f?f[1]:"#009999", dark=f&&f[2];
+  const st=radio("style"), tg=[...(ptype?[ptype]:[]),...picked,...newTags()];
+  // background: the first palette colour that none of the tags uses (as in
+  // the template, where the starting colour depends on the article's place
+  // in the issue)
+  const used=new Set(tg.map(t=>{const x=TAGS.find(y=>y[0]===t);return x?x[1].toLowerCase():""}));
+  const [col,dark]=CYCLE.find(([c])=>!used.has(c.toLowerCase()))||CYCLE[0];
   const ev=v("where"), date=esc(whenParts().text||"Month Year");   // the event date replaces the issue date
-  const lower=`${ev?`<div class="ev">${esc(ev)}</div>`:""}${k==="short"?`<div class="sf">${esc(nolinks(paras(v("body"))[0]||"Your notice text appears here."))}</div>`:(v("fulltitle")&&$("bothtitles").checked?`<div class="sf"><b>${esc(v("fulltitle"))}</b></div>`:v("standfirst")?`<div class="sf">${esc(v("standfirst"))}</div>`:"")}${v("author")?`<div class="au">${esc(v("author"))}</div>`:""}<div class="pills">${pillHTML(tg)}</div><div class="swipe">${k==="short"?"LINK IN BIO":k==="a4only"?"Newsletter only, not posted":"SWIPE →"}</div>`;
+  const lower=`${ev?`<div class="ev">${esc(ev)}</div>`:""}${k==="short"?`<div class="sf">${esc(nolinks(paras(v("body"))[0]||"Your notice text appears here."))}</div>`:(v("fulltitle")&&$("bothtitles").checked?`<div class="sf"><b>${esc(v("fulltitle"))}</b></div>`:v("standfirst")?`<div class="sf">${esc(v("standfirst"))}</div>`:"")}${v("author")?`<div class="au">${esc(v("author"))}</div>`:""}<div class="pills">${pillHTML(tg,false,col)}</div><div class="swipe">${k==="short"?"LINK IN BIO":k==="a4only"?"Newsletter only, not posted":"SWIPE →"}</div>`;
   const ttl=esc(v("title")||"Your title")+(v("subtitle")?`<div class="sub">${esc(v("subtitle"))}</div>`:"");
   // photo cover (not for short notices): photo, red line, colour block
   const cp=photos.find(p=>p.cover);
   if(cp&&k!=="short"){
     if(!cp.url) cp.url=URL.createObjectURL(cp.file);
     const top=radio("titleblock")==="top", pos={top:"top",centre:"center",bottom:"bottom"}[radio("imagepos")];
-    const block=`<div class="pb" style="background:${col};color:${dark?"#232220":"#fff"};padding:6% 8%;display:flex;flex-direction:column;gap:5px"><div class="date">${date}</div><div class="ttl">${ttl}</div>${ev?`<div style="font-weight:700;font-size:13px">${esc(ev)}</div>`:""}<div style="display:flex;gap:8px;font-weight:700;font-size:13px"><span>${esc(v("author"))}</span><span style="margin-left:auto;font-size:11px">SWIPE →</span></div><div class="pills">${pillHTML(tg)}</div></div>`;
+    const block=`<div class="pb" style="background:${col};color:${dark?"#232220":"#fff"};padding:6% 8%;display:flex;flex-direction:column;gap:5px${$("wholephoto").checked?";flex:1;justify-content:center":""}"><div class="date">${date}</div><div class="ttl">${ttl}</div>${ev?`<div style="font-weight:700;font-size:13px">${esc(ev)}</div>`:""}<div style="display:flex;gap:8px;font-weight:700;font-size:13px"><span>${esc(v("author"))}</span><span style="margin-left:auto;font-size:11px">SWIPE →</span></div><div class="pills">${pillHTML(tg,false,col)}</div></div>`;
     const bar='<div style="height:5px;background:#e42313;flex:none"></div>';
-    const img=`<div style="flex:1;min-height:0;background:url('${cp.url}') ${pos}/cover no-repeat"></div>`;
+    const whole=$("wholephoto").checked;
+    const img=whole?`<img src="${cp.url}" alt="" style="display:block;width:100%;max-height:62%;object-fit:cover;object-position:${pos};flex:none">`
+                   :`<div style="flex:1;min-height:0;background:url('${cp.url}') ${pos}/cover no-repeat"></div>`;
     c.style.background="#fff"; c.innerHTML=top?block+bar+img:img+bar+block; return;
   }
   if(st==="block"){
@@ -370,6 +390,7 @@ function drawCard(){
 
 // ---- state, events ----------------------------------------------------------
 function update(){
+  $("typewarn").hidden=!!ptype||!v("title");
   const W=whenParts(); $("datewarn").textContent=W.warn; $("datewarn").hidden=!W.warn;
   $("whenshow").textContent=W.text?`Shown as: ${W.text}`:"";
   $("longwarn").hidden=v("title").split(/\s+/).filter(Boolean).length<=8;
@@ -377,10 +398,11 @@ function update(){
   document.querySelectorAll(".photo .name span").forEach((el,i)=>{if(photos[i]) el.textContent=`${photos[i].file.name} → img/${photoName(i)}`});
   drawCard(); $("tex").textContent=buildTex(); save();
 }
-function save(){try{const s={kind:radio("kind"),style:radio("style"),imagepos:radio("imagepos"),titleblock:radio("titleblock"),picked:[...picked],bothtitles:$("bothtitles").checked};FIELDS.forEach(f=>s[f]=$(f).value);localStorage.setItem("hepp-form",JSON.stringify(s))}catch(e){}}
-function load(){try{const s=JSON.parse(localStorage.getItem("hepp-form")||"null");if(!s)return;FIELDS.forEach(f=>{if(s[f]!=null)$(f).value=s[f]});for(const n of["kind","style","imagepos","titleblock"]){const r=document.querySelector(`input[name=${n}][value=${s[n]}]`);if(r)r.checked=true}picked=new Set(s.picked||[]);$("bothtitles").checked=!!s.bothtitles}catch(e){}
+function save(){try{const s={kind:radio("kind"),style:radio("style"),imagepos:radio("imagepos"),titleblock:radio("titleblock"),picked:[...picked],ptype,bothtitles:$("bothtitles").checked,wholephoto:$("wholephoto").checked};FIELDS.forEach(f=>s[f]=$(f).value);localStorage.setItem("hepp-form",JSON.stringify(s))}catch(e){}}
+function load(){try{const s=JSON.parse(localStorage.getItem("hepp-form")||"null");if(!s)return;FIELDS.forEach(f=>{if(s[f]!=null)$(f).value=s[f]});for(const n of["kind","style","imagepos","titleblock"]){const r=document.querySelector(`input[name=${n}][value=${s[n]}]`);if(r)r.checked=true}ptype=s.ptype||"";picked=new Set(s.picked||[]);$("bothtitles").checked=!!s.bothtitles;$("wholephoto").checked=!!s.wholephoto}catch(e){}
   if(!document.querySelector("input[name=kind]:checked")) document.querySelector("input[name=kind][value=article]").checked=true}
 
+$("types").addEventListener("click",e=>{const b=e.target.closest(".tag");if(!b)return;ptype=b.dataset.t;$("types").innerHTML=typeHTML();update()});
 $("tags").addEventListener("click",e=>{const b=e.target.closest(".tag");if(!b)return;const t=b.dataset.t;picked.has(t)?picked.delete(t):picked.add(t);b.setAttribute("aria-pressed",picked.has(t));update()});
 $("files").addEventListener("change",e=>{
   const bad=[];
@@ -438,9 +460,29 @@ $("dlzip").addEventListener("click",async()=>{
   saveBlob(makeZip(files),`${name}.zip`);
   $("status").textContent=`Saved ${name}.zip${photos.length?` with ${photos.length} photo(s)`:""}. Upload it where the editor asked.`;
 });
-$("reset").addEventListener("click",()=>{FIELDS.forEach(f=>$(f).value="");$("bothtitles").checked=false;picked=new Set();photos=[];document.querySelector("input[name=kind][value=article]").checked=true;document.querySelector("input[name=style][value=block]").checked=true;document.querySelector("input[name=imagepos][value=centre]").checked=true;document.querySelector("input[name=titleblock][value=bottom]").checked=true;$("tags").innerHTML=tagHTML();$("photos").innerHTML="";update();$("status").textContent="Cleared."});
+$("reset").addEventListener("click",()=>{FIELDS.forEach(f=>$(f).value="");$("bothtitles").checked=false;$("wholephoto").checked=false;picked=new Set();ptype="";photos=[];document.querySelector("input[name=kind][value=article]").checked=true;document.querySelector("input[name=style][value=block]").checked=true;document.querySelector("input[name=imagepos][value=centre]").checked=true;document.querySelector("input[name=titleblock][value=bottom]").checked=true;$("types").innerHTML=typeHTML();$("tags").innerHTML=tagHTML();$("photos").innerHTML="";update();$("status").textContent="Cleared."});
 
-load(); $("tags").innerHTML=tagHTML(); update();
+// Read the shared list (tags.tex) when the form is online; offline, the
+// copy above is used.
+const HEX={iopdarkblue:["#232996"],iopcerise:["#990099"],iopteal:["#009999"],iopskyblue:["#0099cc"],iopgreen:["#99cc33",1],iopyellow:["#ffcc00",1],ioporange:["#ff9900",1],heppgrey:["#5c6370"]};
+async function loadTagList(){
+  if(!/^https?:$/.test(location.protocol)) return;
+  try{
+    const r=await fetch("../tags.tex",{cache:"no-cache"}); if(!r.ok) return;
+    const ty=[],tp=[]; let i=0;
+    for(const m of (await r.text()).matchAll(/^[ \t]*\\Define(Type|Tag)\{([^}]*)\}\{([^}]*)\}/gm)){
+      const h=HEX[m[3].trim()]||CYCLE[i%7]; i++;
+      (m[1]==="Type"?ty:tp).push([m[2].trim(),h[0],h[1]]);
+    }
+    if(!ty.length&&!tp.length) return;
+    TYPES=ty; TOPICS=tp; TAGS=[...TYPES,...TOPICS];
+    $("types").innerHTML=typeHTML(); $("tags").innerHTML=tagHTML(); update();
+  }catch(e){}
+}
+load();
+// drafts saved before content types existed: move a type out of the tags
+for(const t of [...picked]) if(TYPES.some(x=>x[0]===t)){picked.delete(t);if(!ptype)ptype=t}
+$("types").innerHTML=typeHTML(); $("tags").innerHTML=tagHTML(); update(); loadTagList();
 }
 </script>
 </body>
