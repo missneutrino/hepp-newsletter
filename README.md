@@ -162,6 +162,15 @@ In the newsletter the words "registration page" are a clickable link; on
 Instagram only the words show, because links in posts can't be clicked.
 This works in the main text and the box.
 
+**Event dates:** contributors pick a start date (and an end date if
+needed), and the form writes the date in one fixed style, with no
+weekdays or times: `26 November 2025`, `17–18 December 2025`,
+`30 April – 2 May 2026`, `17 December 2025 – 9 January 2026`. For anything else (e.g. "Spring 2026"
+or "TBC") there's a box where the date is used exactly as typed. When
+writing a date into an article file by hand, use the same style: two
+hyphens make the dash (`17--18 December 2025`,
+`30 April -- 2 May 2026`).
+
 ### The committee profile form
 
 `form/profile.html` works the same way, with questions for a committee

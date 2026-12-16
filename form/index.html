@@ -24,7 +24,7 @@ fieldset{border:1px solid var(--line);background:var(--panel);border-radius:14px
 legend{font-weight:700;padding:0 6px}
 label{display:block;font-weight:600;font-size:14px;margin:10px 0 4px}
 .hint{font-weight:400;color:var(--muted);font-size:13px}
-input[type=text],input[type=email],input[type=url],textarea{width:100%;font:16px/1.4 inherit;font-family:inherit;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+input[type=text],input[type=email],input[type=url],input[type=date],textarea{width:100%;font:16px/1.4 inherit;font-family:inherit;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
 textarea{min-height:110px;resize:vertical}
 input:focus,textarea:focus{outline:2px solid var(--red);outline-offset:1px}
 .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(12em,1fr));gap:0 14px}
@@ -107,10 +107,17 @@ button.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
 
         <fieldset>
           <legend>Event details <span class="hint">if it's about an event</span></legend>
+          <p class="hint">The date is shown at the top of the Instagram cover. Pick the dates and the form writes them in the newsletter's style, e.g. 17–18 December 2025.</p>
           <div class="row">
-            <div><label for="when">When <span class="hint">shown at the top of the Instagram cover</span></label><input type="text" id="when" placeholder="e.g. 17–18 December 2025"></div>
-            <div><label for="where">Where</label><input type="text" id="where" placeholder="e.g. Durham"></div>
+            <div><label for="wstart">Start date</label><input type="date" id="wstart"></div>
+            <div><label for="wend">End date <span class="hint">if more than one day</span></label><input type="date" id="wend"></div>
           </div>
+          <p class="warn" id="datewarn" hidden></p>
+          <label for="wother">Or type the date <span class="hint">only if the boxes above don't fit, e.g. Spring 2026 or TBC. Used exactly as typed.</span></label>
+          <input type="text" id="wother">
+          <p class="hint" id="whenshow"></p>
+          <label for="where">Where</label>
+          <input type="text" id="where" placeholder="e.g. Durham">
           <label for="link">Link <span class="hint">Indico or event page; appears in the newsletter only</span></label>
           <input type="url" id="link" placeholder="https://">
         </fieldset>
@@ -240,8 +247,29 @@ function htmlToText(html){
 const raw=s=>String(s).trim().replace(/[{},]/g," ");
 const slug=s=>String(s).toLowerCase().normalize("NFKD").replace(/[^\w\s-]/g,"").trim().replace(/[\s_]+/g,"-").replace(/-+/g,"-").slice(0,40)||"article";
 let picked=new Set(), photos=[];   // photos: {file, ext, cap, credit, cover}
-const FIELDS=["title","fulltitle","author","standfirst","when","where","link","newtag","body","quote","quoteby","boxtitle","boxtext","igcaption","sname","semail"];
+const FIELDS=["title","fulltitle","author","standfirst","wstart","wend","wother","where","link","newtag","body","quote","quoteby","boxtitle","boxtext","igcaption","sname","semail"];
 const v=id=>$(id).value.trim();
+// ---- event date in the newsletter's style --------------------------------
+//   26 November 2025 · 17–18 December 2025 · 30 April – 2 May 2026 ·
+//   17 December 2025 – 9 January 2026   (no weekdays, no times)
+// whenParts() returns {text (for the preview), tex (for the file), warn}.
+const MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
+function whenParts(){
+  if(v("wother")) return {text:v("wother"),tex:tex(v("wother")),warn:""};
+  const pd=s=>{const m=s.match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?{y:+m[1],m:+m[2]-1,d:+m[3]}:null};
+  const a=pd(v("wstart")); let b=pd(v("wend")), warn="";
+  if(!a){ return {text:"",tex:"",warn:b?"Add a start date (or type the date in the box below).":""} }
+  if(b&&(b.y*400+b.m*32+b.d)<(a.y*400+a.m*32+a.d)){warn="The end date is before the start date, so it has been left out.";b=null}
+  if(b&&b.y===a.y&&b.m===a.m&&b.d===a.d) b=null;
+  const D="\u2013", full=x=>`${x.d} ${MONTHS[x.m]} ${x.y}`;   // en dash
+  let parts;
+  if(!b) parts=[full(a)];
+  else if(a.y!==b.y) parts=[full(a)," "+D+" ",full(b)];
+  else if(a.m!==b.m) parts=[`${a.d} ${MONTHS[a.m]}`," "+D+" ",full(b)];
+  else parts=[`${a.d}`,D,full(b)];
+  const text=parts.join(""), texOut=parts.join("").replace(/\u2013/g,"--");
+  return {text,tex:texOut,warn};
+}
 const radio=n=>document.querySelector(`input[name=${n}]:checked`).value;
 const paras=t=>t.split(/\n\s*\n/).map(s=>s.trim()).filter(Boolean);
 
@@ -280,7 +308,8 @@ function buildTex(){
     if(radio("imagepos")!=="centre") opt.push(`  imagepos   = ${radio("imagepos")},`);
     if(radio("titleblock")!=="bottom") opt.push(`  titleblock = ${radio("titleblock")},`);
   }
-  if(v("when")) opt.push(`  when       = {${tex(v("when"))}},`);
+  const W=whenParts();
+  if(W.tex) opt.push(`  when       = {${W.tex}},`);
   if(v("where")) opt.push(`  where      = {${tex(v("where"))}},`);
   if(v("link")) opt.push(`  link       = {${v("link").replace(/([%#])/g,"\\$1")}},`);
   L.push("% ---- settings (see the README for what each one does) ----");
@@ -308,7 +337,7 @@ function drawCard(){
   const k=radio("kind"), c=$("card");
   const st=radio("style"), tg=[...picked]; if(v("newtag")) tg.push(v("newtag"));
   const f=TAGS.find(x=>x[0]===tg[0]), col=f?f[1]:"#009999", dark=f&&f[2];
-  const ev=v("where"), date=esc(v("when")||"Month Year");   // the event date replaces the issue date
+  const ev=v("where"), date=esc(whenParts().text||"Month Year");   // the event date replaces the issue date
   const lower=`${ev?`<div class="ev">${esc(ev)}</div>`:""}${k==="short"?`<div class="sf">${esc(nolinks(paras(v("body"))[0]||"Your notice text appears here."))}</div>`:(v("fulltitle")&&$("bothtitles").checked?`<div class="sf"><b>${esc(v("fulltitle"))}</b></div>`:v("standfirst")?`<div class="sf">${esc(v("standfirst"))}</div>`:"")}${v("author")?`<div class="au">${esc(v("author"))}</div>`:""}<div class="pills">${pillHTML(tg)}</div><div class="swipe">${k==="short"?"LINK IN BIO":k==="a4only"?"Newsletter only, not posted":"SWIPE →"}</div>`;
   const ttl=esc(v("title")||"Your title");
   if(st==="block"){
@@ -324,6 +353,8 @@ function drawCard(){
 
 // ---- state, events ----------------------------------------------------------
 function update(){
+  const W=whenParts(); $("datewarn").textContent=W.warn; $("datewarn").hidden=!W.warn;
+  $("whenshow").textContent=W.text?`Shown as: ${W.text}`:"";
   $("longwarn").hidden=v("title").split(/\s+/).filter(Boolean).length<=8;
   $("coveropts").hidden=!photos.some(p=>p.cover);
   document.querySelectorAll(".photo .name").forEach((el,i)=>{if(photos[i]) el.textContent=`${photos[i].file.name} → img/${photoName(i)}`});
