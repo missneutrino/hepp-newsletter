@@ -302,17 +302,37 @@
 
 % ---------------------------------------------------------------------
 %  Committee list (A4 only; nothing on Instagram)
-%    \CommitteeMember{Role}{Name}{Institution}   one line per person
+%    \committeefrom{jane-smith}                  one line per person: takes
+%        the role, name and institution from the profile file
+%        committee/jane-smith.tex (in the shared committee folder).
+%        Nothing from that file is printed or posted.
+%    \CommitteeMember{Role}{Name}{Institution}   for anyone without a
+%        profile file
 %    \committeelist[Heading]                     prints the list here
+%  People are listed in the order of these lines.
 % ---------------------------------------------------------------------
 \def\hepp@committee{}
 \newcommand\CommitteeMember[3]{\g@addto@macro\hepp@committee{\hepp@member{#1}{#2}{#3}}}
+\newcommand\committeefrom[1]{\begingroup
+  % inside this group a profile only adds its person to the list
+  \RenewDocumentEnvironment{profile}{O{} m m +b}{%
+    \hepp@setprofilekeys{##1}%
+    \edef\hepp@tmp{\noexpand\CommitteeMember
+      {\unexpanded\expandafter{\hepp@p@role}}%
+      {\hepp@ifblank\hepp@p@prefix{}{\unexpanded\expandafter{\hepp@p@prefix}\space}%
+       \unexpanded{##2 ##3}}%
+      {\unexpanded\expandafter{\hepp@p@inst}}}%
+    \hepp@tmp}{}%
+  \RenewDocumentCommand\postcaption{m}{}%
+  \InputIfFileExists{committee/#1}{}{\PackageWarning{hepp-newsletter}{No
+    profile file committee/#1.tex found for the committee list}}%
+  \endgroup}
 \newcommand\hepp@member[3]{% one entry: role, name, institution
   \parbox[t]{\dimexpr(\linewidth-12mm)/3\relax}{\raggedright\small
     {\color{heppred}\bfseries #1\par}#2\par
     \hepp@ifblank{#3}{}{{\color{heppgrey}#3\par}}}\penalty\z@\hspace{4mm}}
 \NewDocumentCommand\committeelist{O{HEPP Group committee}}{%
-  \ifhepp@carousel\else
+  \ifhepp@carousel\else\ifx\hepp@committee\@empty\else
     \par\Needspace*{0.2\textheight}\hepp@sectionhead
     \addvspace{4mm}\phantomsection\addcontentsline{toc}{section}{#1}%
     \noindent\colorbox{hepplight}{\parbox{\dimexpr\textwidth-2\fboxsep\relax}{%
@@ -320,7 +340,7 @@
       \leftskip=2mm \rightskip=0pt plus 1fil \lineskip=4mm \lineskiplimit=4mm
       \noindent\hepp@committee\par\vspace{3mm}}}\par
     \vspace{4mm}%
-  \fi}
+  \fi\fi}
 
 % \subhead{Text}
 \newcommand\hepp@subheadsize{\large}

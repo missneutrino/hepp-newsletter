@@ -9,7 +9,7 @@
 \IssueDate{Month Year}                     % <-- EDIT, e.g. June 2026
 
 % "Follow us!" box on the front page of the A4 newsletter
-\Website{https://www.iop.org/}{Group website}  % <-- EDIT: {web address}{text to show}
+\Website{https://www.iop.org/physics-community/special-interest-groups/high-energy-particle-physics-group}{HEPP Group website}  % {web address}{text to show}
 \Instagram{iopheppofficial}                % Instagram handle, without the @
 \FollowNote{Make sure to follow us on Instagram, and do tag us when you're at
   particle physics and IOP events!}
@@ -32,12 +32,21 @@
 % listed under it in the contents).  \issuesection{} ends the group.
 \issuesection{Meet the committee}
 \input{articles/03-profile}
+% Profiles kept in the shared committee/ folder are posted like this:
+% \input{committee/jane-smith}
 \issuesection{}
 
 % ---- Committee list (A4 only) ------------------------------------------
-% The names come from committee.tex in this folder: copy it from the
-% previous issue and update it if the committee has changed.  Move these
-% two lines to just after \makemasthead to put the list at the start
-% instead, or delete them to leave it out.
-\input{committee}
+% One line per person, in the order they should be listed.
+%   \committeefrom{jane-smith}  takes the role, name and institution from
+%       the profile file committee/jane-smith.tex in the main folder
+%       (nothing else from it is used, and nothing is posted).
+%   \CommitteeMember{Role}{Name}{Institution}  for anyone without a
+%       profile file.
+% Move this block to just after \makemasthead to put the list at the
+% start instead, or delete it to leave the list out.
+% <-- EDIT: replace the example lines below.
+\CommitteeMember{Chair}{Prof Firstname Lastname}{University Name}
+\CommitteeMember{Secretary}{Dr Firstname Lastname}{University Name}
+% \committeefrom{jane-smith}
 \committeelist

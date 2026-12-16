@@ -9,8 +9,8 @@
 <style>
 /* HEPP committee profile form.
    Fill in the fields; "Download" saves a .zip with the profile file
-   (articles/<name>.tex) and the photos (img/...), ready to put into an
-   issue folder of the newsletter template.  Nothing is sent anywhere:
+   (committee/<name>.tex) and the photos (committee/img/...), ready to
+   unzip into the main folder of the newsletter template.  Nothing is sent anywhere:
    everything happens in your browser.
    The questions follow the group's "Intro post for social media" form. */
 :root{color-scheme:light;--bg:#fff;--ink:#232220;--muted:#5c6370;--line:#e3dddd;--panel:#faf8f8;--red:#e42313;--soft:#fbe9e7}
@@ -253,9 +253,11 @@ function buildTex(){
   const inst=list("pinst");
   L.push("% =====================================================================",
          `% Committee profile${full?": "+oneline(full):""}`,
-         "% To use: put this file in the issue's articles/ folder, put the photos",
-         "% in the issue's img/ folder, and add this line to issue.tex:",
-         `%   \\input{articles/${name}}`,
+         "% Shared committee profile: it lives in the main folder's committee/",
+         "% folder (photos in committee/img/); unzipping the form's zip in the",
+         "% main folder puts everything there.  Then, in an issue's issue.tex:",
+         `%   \\committeefrom{${name}}      adds this person to the committee list`,
+         `%   \\input{committee/${name}}   posts this profile on Instagram`,
          "%",
          "% For the editor (not printed):",
          `%   Permission to use on social media: ${radio("consent")==="yes"?"yes":radio("consent")==="no"?"NO":"not answered"}`);
@@ -263,9 +265,7 @@ function buildTex(){
   if(v("phandle")) L.push(`%   Handles / websites: ${oneline(v("phandle"))}`);
   if(radio("tagme")) L.push(`%   Instagram tagging: ${radio("tagme")}`);
   if(v("porcid")) L.push(`%   ORCID / link for the caption: ${oneline(v("porcid"))}`);
-  L.push("%   Line for the issue's committee.tex (the committee list):",
-         `%   \\CommitteeMember{${tex(v("prole")||"Role")}}{${tex(full||"Name")}}{${tex(inst.join(", "))}}`,
-         "% =====================================================================","");
+  L.push("% =====================================================================","");
   const opt=[];
   if(mainPhoto) opt.push(`  photo        = ${mainName()},`);
   if(mainPhoto&&v("mainalt")) opt.push(`  photoalt     = {${tex(oneline(v("mainalt")))}},`);
@@ -304,15 +304,15 @@ function drawCard(){
 }
 
 // ---- state, events ----------------------------------------------------------
-function photoHTML(){return photos.map((p,i)=>`<div class="photo"><div class="name">${esc(p.file.name)} → img/${esc(photoName(i))}</div><div class="row"><div><label for="pp${i}">Caption</label><input type="text" id="pp${i}" data-i="${i}" data-k="cap" value="${esc(p.cap)}"></div><div><label for="pc${i}">Photo credit</label><input type="text" id="pc${i}" data-i="${i}" data-k="credit" value="${esc(p.credit)}"></div></div><label for="pd${i}">What's in the photo? <span class="hint">one or two lines, for the alt text</span></label><input type="text" id="pd${i}" data-i="${i}" data-k="desc" value="${esc(p.desc)}"></div>`).join("")}
+function photoHTML(){return photos.map((p,i)=>`<div class="photo"><div class="name">${esc(p.file.name)} → committee/img/${esc(photoName(i))}</div><div class="row"><div><label for="pp${i}">Caption</label><input type="text" id="pp${i}" data-i="${i}" data-k="cap" value="${esc(p.cap)}"></div><div><label for="pc${i}">Photo credit</label><input type="text" id="pc${i}" data-i="${i}" data-k="credit" value="${esc(p.credit)}"></div></div><label for="pd${i}">What's in the photo? <span class="hint">one or two lines, for the alt text</span></label><input type="text" id="pd${i}" data-i="${i}" data-k="desc" value="${esc(p.desc)}"></div>`).join("")}
 function update(){
   const m=missing(), no=radio("consent")==="no";
   $("missing").hidden=!m.length&&!no;
   $("missing").textContent=no?"You've said no to the permission question, so there's nothing to send. Change it to Yes if you'd like to go ahead.":m.length?`Still needed before you can download: ${m.join(", ")}.`:"";
   $("draftnote").hidden=no||!m.length;
   $("dlzip").disabled=$("dltex").disabled=no||m.length>0;
-  $("mainphotoinfo").innerHTML=mainPhoto?`<div class="photo"><div class="name">${esc(mainPhoto.file.name)} → img/${esc(mainName())}</div></div>`:"";
-  document.querySelectorAll("#photos .name").forEach((el,i)=>{if(photos[i]) el.textContent=`${photos[i].file.name} → img/${photoName(i)}`});
+  $("mainphotoinfo").innerHTML=mainPhoto?`<div class="photo"><div class="name">${esc(mainPhoto.file.name)} → committee/img/${esc(mainName())}</div></div>`:"";
+  document.querySelectorAll("#photos .name").forEach((el,i)=>{if(photos[i]) el.textContent=`${photos[i].file.name} → committee/img/${photoName(i)}`});
   drawCard(); $("tex").textContent=buildTex(); save();
 }
 function save(){try{const s={consent:radio("consent"),tagme:radio("tagme"),pron:[...document.querySelectorAll("#pronouns input:checked")].map(x=>x.value)};FIELDS.forEach(f=>s[f]=$(f).value);localStorage.setItem("hepp-profile-form",JSON.stringify(s))}catch(e){}}
@@ -357,10 +357,9 @@ function saveBlob(blob,filename){const a=document.createElement("a");a.href=URL.
 $("dltex").addEventListener("click",()=>{saveBlob(new Blob([buildTex()],{type:"text/plain"}),baseName()+".tex");$("status").textContent=`Saved ${baseName()}.tex. Send your photos separately.`});
 $("dlzip").addEventListener("click",async()=>{
   const enc=new TextEncoder(), name=baseName();
-  const files=[{name:`articles/${name}.tex`,data:enc.encode(buildTex())}];
-  if(mainPhoto) files.push({name:`img/${mainName()}`,data:new Uint8Array(await mainPhoto.file.arrayBuffer())});
-  for(let i=0;i<photos.length;i++) files.push({name:`img/${photoName(i)}`,data:new Uint8Array(await photos[i].file.arrayBuffer())});
-  files.push({name:"README.txt",data:enc.encode(`HEPP committee profile: ${name}\n\nPut articles/${name}.tex into the issue's articles folder and the files in img/ into the issue's img folder, then add this line to issue.tex:\n  \\input{articles/${name}}\n\nThe top of the .tex file also has a line to copy into the issue's committee.tex.\n`)});
+  const files=[{name:`committee/${name}.tex`,data:enc.encode(buildTex())}];
+  if(mainPhoto) files.push({name:`committee/img/${mainName()}`,data:new Uint8Array(await mainPhoto.file.arrayBuffer())});
+  for(let i=0;i<photos.length;i++) files.push({name:`committee/img/${photoName(i)}`,data:new Uint8Array(await photos[i].file.arrayBuffer())});
   saveBlob(makeZip(files),`${name}.zip`);
   const n=files.length-2;
   $("status").textContent=`Saved ${name}.zip${n?` with ${n} photo(s)`:""}. Send it to the newsletter editor.`;

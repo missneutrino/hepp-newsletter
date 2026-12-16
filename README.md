@@ -51,6 +51,7 @@ template does the layout, colours and slide splitting for both versions.
 | `hepp-newsletter.sty` | The template itself (all the design). You normally never edit it. |
 | `template/` | A blank issue. **Copy this folder to start a new issue.** |
 | `issues/2025-12/` | The December 2025 newsletter, as a complete worked example. |
+| `committee/` | Everyone's committee profile, shared by all issues (photos in `committee/img/`). |
 | `form/index.html` | A fill-in form for articles and notices. It produces a ready-made article file. |
 | `form/profile.html` | A fill-in form for committee profiles. |
 | `tools/alt-text.py` | Drafts alt text for the Instagram slides (see "Alt text"). |
@@ -63,7 +64,6 @@ Inside an issue folder:
 | `issue.tex` | The issue's date, links, and the list of articles in order. |
 | `articles/` | One file per article. |
 | `img/` | The photos for this issue. |
-| `committee.tex` | The committee list for this issue (see "The committee list"). |
 | `newsletter.tex` | Makes the A4 newsletter. You don't need to edit it. |
 | `carousel.tex` | Makes the Instagram slides. You don't need to edit it, except to change the default style. |
 
@@ -90,9 +90,9 @@ command line).
 3. **Write the articles**: one file per article in `articles/` (copy one
    of the examples and change it). Put photos in `img/`.
 4. **List the articles in `issue.tex`**, in the order you want, one line
-   each: `\input{articles/my-article}` (no `.tex` at the end). If the
-   committee list is in the issue, copy `committee.tex` from the previous
-   issue's folder and update it if the committee has changed.
+   each: `\input{articles/my-article}` (no `.tex` at the end). At the end
+   of `issue.tex`, list the committee for the committee list (see "The
+   committee list").
 5. **Build the PDFs.** In that issue folder, run these commands, **each
    twice** (the second run fills in page numbers and slide counts):
 
@@ -194,8 +194,12 @@ member's profile:
 The file also contains a **draft Instagram caption** (the bio, plus the
 handles and ORCID if given; a handle is left out if the person said not
 to tag them). It isn't printed: it appears in the alt-text draft (see
-"Alt text for the Instagram posts"). The top of the file has a ready-made
-line to copy into the issue's `committee.tex` (see "The committee list").
+"Alt text for the Instagram posts").
+
+**Where the files go:** the zip contains `committee/<name>.tex` and
+`committee/img/...`. Unzip it in the main `hepp-newsletter` folder and
+everything lands in the shared `committee/` folder, ready for any issue.
+In Terminal: `unzip -o ~/Downloads/jane-smith.zip -d ~/Desktop/git/hepp-newsletter`.
 
 **Putting the form online:** if this folder is on GitHub, turn on GitHub
 Pages for the repository (Settings → Pages) and the form will be at
@@ -309,9 +313,17 @@ teal, orange, sky blue, yellow, green).
 ## Committee profiles
 
 The easiest way to make one is the profile form (`form/profile.html`, see
-above). The file it makes looks like this. There's one file per person,
-listed in `issue.tex` like an article (usually under
+above). There's one file per person, kept in the shared `committee/`
+folder in the main folder (photos in `committee/img/`), so the same file
+serves every issue. To post someone's profile in an issue, list it in
+`issue.tex` like an article (usually under
 `\issuesection{Meet the committee}`):
+
+```latex
+\input{committee/jane-smith}
+```
+
+The file looks like this:
 
 ```latex
 \begin{profile}[
@@ -376,28 +388,27 @@ The newsletter can include a list of the whole committee: role, name and
 institution, in a shaded box. It appears in the A4 newsletter only, and
 in the contents.
 
-The names live in **`committee.tex`** in the issue folder. Each issue
-keeps its own copy, so rebuilding an old issue still shows the committee
-at the time. For a new issue, copy `committee.tex` from the previous
-issue (the blank template has one with placeholder names) and update it
-if the committee has changed:
+The list is written in the issue's `issue.tex` (the blank template has
+it at the end), one line per person, in the order they should appear:
 
 ```latex
-\CommitteeMember{Chair}{Prof Jane Smith}{University of Somewhere}
-\CommitteeMember{Student member}{Sam Jones}{}   % empty { }: no institution
-```
-
-People appear in the order of the lines. To show the list in an issue, put
-these two lines in its `issue.tex` (the blank template already has them at
-the end):
-
-```latex
-\input{committee}
+\committeefrom{jane-smith}
+\committeefrom{sam-jones}
+\CommitteeMember{Treasurer}{Dr Alex Brown}{University of Somewhere}
 \committeelist
 ```
 
-Put them at the end of `issue.tex` for the list at the back of the
-newsletter, or just after `\makemasthead` for the list at the front. For
+- `\committeefrom{jane-smith}` takes the role, name (with Dr, Prof, ...)
+  and institution from the profile file `committee/jane-smith.tex`.
+  Nothing else from the file is used, and nothing is posted on Instagram.
+- `\CommitteeMember{Role}{Name}{Institution}` is for anyone without a
+  profile file. Leave the last `{ }` empty for no institution.
+- `\committeelist` prints the box. If no one is listed, it prints nothing.
+
+Put the block at the end of `issue.tex` for the list at the back of the
+newsletter, or just after `\makemasthead` for the list at the front.
+Profiles are shared between issues, so rebuilding an old issue shows each
+person's current details. For
 a different heading, write e.g. `\committeelist[Your committee]`.
 
 ---
