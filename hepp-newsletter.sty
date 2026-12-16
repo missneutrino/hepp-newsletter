@@ -192,9 +192,13 @@
 %  Article options:
 %  \begin{article}[style=..., author=..., standfirst=..., tags={A, B},
 %     when=..., where=..., link=..., image=file, fulltitle=..., colour=...,
-%     imagepos=top|centre|bottom, titleblock=top|bottom, short, a4only]{Title}
+%     imagepos=top|centre|bottom, titleblock=top|bottom, short, a4only,
+%     bothtitles]{Title}
+%  On the Instagram cover, 'when' replaces the issue's month and year at
+%  the top.  The cover shows only the short title unless 'bothtitles' is
+%  given (then the full title goes under it, in place of the standfirst).
 % ---------------------------------------------------------------------
-\newif\ifhepp@short \newif\ifhepp@printonly
+\newif\ifhepp@short \newif\ifhepp@printonly \newif\ifhepp@bothtitles
 \def\hepp@coverimg{}\newsavebox\hepp@cimgbox
 \pgfkeys{/hepp/article/.cd,
   style/.code      = {\def\hepp@a@style{#1}},
@@ -206,6 +210,7 @@
   colour/.code     = {\gdef\hepp@forcedcolour{#1}},
   short/.code      = {\hepp@shorttrue},
   a4only/.code     = {\hepp@printonlytrue},
+  bothtitles/.code = {\hepp@bothtitlestrue},
   when/.code       = {\def\hepp@a@when{#1}},
   where/.code      = {\def\hepp@a@where{#1}},
   link/.code       = {\def\hepp@a@link{#1}},
@@ -217,7 +222,7 @@
   \def\hepp@a@author{}\def\hepp@a@stand{}\def\hepp@a@full{}%
   \def\hepp@a@when{}\def\hepp@a@where{}\def\hepp@a@link{}%
   \def\hepp@a@imgpos{centre}\def\hepp@a@tb{bottom}\def\hepp@a@imgalt{}%
-  \hepp@shortfalse\hepp@printonlyfalse\gdef\hepp@forcedcolour{}%
+  \hepp@shortfalse\hepp@printonlyfalse\hepp@bothtitlesfalse\gdef\hepp@forcedcolour{}%
   \pgfkeys{/hepp/article/.cd,#1}}
 \hepp@setkeys{}
 % "8-10 April 2026 · Edinburgh"
@@ -573,14 +578,19 @@
 % --- Cover pieces ---------------------------------------------------------
 \newcommand\hepp@groupblock{%
   {\raggedleft\fontsize{13}{17}\selectfont\hepp@group\par}}
+% Top line of a cover: the event date if there is one, else the issue's
+% month and year.
 \newcommand\hepp@dateline{%
-  \hepp@ifblank\hepp@date{}{{\fontsize{14}{17}\selectfont\bfseries\hepp@date\par}}}
-\newcommand\hepp@eventline[1]{\hepp@checkevent
-  \ifhepp@hasevent{#1\hepp@nohyph\hepp@eventtext\par}\vspace{0.6em}\fi}
-\newcommand\hepp@standline{% the full title, else the standfirst
-  \hepp@ifblank\hepp@a@full
-    {\hepp@ifblank\hepp@a@stand{}{{\large\hepp@nohyph\hepp@a@stand\par}\vspace{0.6em}}}%
-    {{\large\hepp@nohyph\hepp@a@full\par}\vspace{0.6em}}}
+  \hepp@ifblank\hepp@a@when
+    {\hepp@ifblank\hepp@date{}{{\fontsize{14}{17}\selectfont\bfseries\hepp@date\par}}}%
+    {{\fontsize{20}{24}\selectfont\bfseries\hepp@nohyph\hepp@a@when\par}}}
+% Under the title: the event's place (its date is already at the top)
+\newcommand\hepp@eventline[1]{%
+  \hepp@ifblank\hepp@a@where{}{{#1\hepp@nohyph\hepp@a@where\par}\vspace{0.6em}}}
+\newcommand\hepp@standline{% the standfirst, or the full title with 'bothtitles'
+  \ifhepp@bothtitles\hepp@ifblank\hepp@a@full{\let\hepp@tmp\hepp@a@stand}{\let\hepp@tmp\hepp@a@full}%
+  \else\let\hepp@tmp\hepp@a@stand\fi
+  \hepp@ifblank\hepp@tmp{}{{\large\hepp@nohyph\hepp@tmp\par}\vspace{0.6em}}}
 \newcommand\hepp@authorline[1]{%
   \hepp@ifblank\hepp@a@author{}{{#1\hepp@a@author\par}\vspace{0.6em}}}
 

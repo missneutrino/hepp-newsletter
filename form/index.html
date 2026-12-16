@@ -96,8 +96,9 @@ button.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
           <label for="title">Title <span class="hint">short works best on Instagram, up to about 8 words</span></label>
           <input type="text" id="title" placeholder="e.g. YTF25">
           <p class="warn" id="longwarn" hidden>That's quite long for a cover. Consider a shorter title and put the full one below.</p>
-          <label for="fulltitle">Full title <span class="hint">optional: used in the newsletter if the short title leaves something out</span></label>
+          <label for="fulltitle">Full title <span class="hint">optional: used in the newsletter instead of the short title. Instagram uses the short title.</span></label>
           <input type="text" id="fulltitle">
+          <label class="check"><input type="checkbox" id="bothtitles"> Show the full title under the short title on the Instagram cover too</label>
           <label for="author">Author(s) <span class="hint">optional</span></label>
           <input type="text" id="author">
           <label for="standfirst">One-sentence summary <span class="hint">optional</span></label>
@@ -107,7 +108,7 @@ button.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
         <fieldset>
           <legend>Event details <span class="hint">if it's about an event</span></legend>
           <div class="row">
-            <div><label for="when">When</label><input type="text" id="when" placeholder="e.g. 17–18 December 2025"></div>
+            <div><label for="when">When <span class="hint">shown at the top of the Instagram cover</span></label><input type="text" id="when" placeholder="e.g. 17–18 December 2025"></div>
             <div><label for="where">Where</label><input type="text" id="where" placeholder="e.g. Durham"></div>
           </div>
           <label for="link">Link <span class="hint">Indico or event page; appears in the newsletter only</span></label>
@@ -124,6 +125,7 @@ button.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
         <fieldset>
           <legend>The text</legend>
           <label for="body">Main text <span class="hint">leave a blank line between paragraphs. Start a paragraph with [newsletter only] to keep it off Instagram.</span></label>
+          <p class="hint">Links: paste from Word or Google Docs and the links are kept, or type <code>[link text](https://example.org)</code>. In the newsletter the link text is clickable; on Instagram only the link text shows.</p>
           <textarea id="body" rows="10"></textarea>
           <div class="row">
             <div><label for="quote">A quote to feature <span class="hint">optional, gets its own slide</span></label><input type="text" id="quote"></div>
@@ -207,6 +209,34 @@ const tex=s=>String(s).trim()
   .replace(/(\d)\s*(?:--|[-–])\s*(\d)/g,"$1\u0001$2")   // mark number ranges first
   .replace(/—|(?<!-)--(?!-)/g,"---").replace(/ - /g," --- ").replace(/–/g,"--")
   .replace(/\u0001/g,"--");
+// Hyperlinks: written as [link text](https://...) in the text boxes (pasting
+// from Word or Google Docs turns links into this automatically, see below).
+//   texl(): like tex(), but each link becomes \href{url}{link text}
+//   nolinks(): keeps only the link text (Instagram caption, preview card)
+const LINK=/\[([^\]\n]+)\]\(((?:https?:\/\/|mailto:|www\.)[^\s)]+)\)/gi;
+const hurl=u=>(/^www\./i.test(u)?"https://"+u:u).replace(/\\/g,"").replace(/([%#])/g,"\\$1");
+const texl=s=>{const ls=[];
+  const t=tex(String(s).replace(LINK,(m,a,u)=>{ls.push(`\\href{${hurl(u)}}{${tex(a)}}`);return `\u0002${String.fromCharCode(65+ls.length-1)}\u0003`}));
+  return t.replace(/\u0002([A-Z])\u0003/g,(m,c)=>ls[c.charCodeAt(0)-65]);};
+const nolinks=s=>String(s).replace(LINK,"$1");
+// Pasted HTML (Word, Google Docs, web pages) -> plain text with [text](url) links
+function htmlToText(html){
+  const d=new DOMParser().parseFromString(html,"text/html"), BLOCK=/^(P|DIV|H[1-6]|LI|TR|BLOCKQUOTE|UL|OL|TABLE)$/;
+  let out="";
+  (function walk(n){for(const c of n.childNodes){
+    if(c.nodeType===3){out+=c.nodeValue.replace(/\s+/g," ");continue}
+    if(c.nodeType!==1||/^(STYLE|SCRIPT|META|TITLE|HEAD)$/.test(c.tagName))continue;
+    if(c.tagName==="BR"){out+="\n";continue}
+    const b=BLOCK.test(c.tagName); if(b) out+="\n\n";
+    let h=c.tagName==="A"&&c.getAttribute("href");
+    if(h){const g=h.match(/^https?:\/\/www\.google\.[a-z.]+\/url\?(?:.*&)?q=([^&]+)/); if(g) h=decodeURIComponent(g[1]);}
+    if(h&&/^(https?:|mailto:)/i.test(h)){const t=c.textContent.replace(/\s+/g," ").trim();
+      out+=!t||t===h?h:`[${t.replace(/[\[\]]/g,"")}](${h.replace(/\)/g,"%29").replace(/\s/g,"%20")})`}
+    else walk(c);
+    if(b) out+="\n\n";
+  }})(d.body);
+  return out.replace(/\u00a0/g," ").replace(/[ \t]+\n/g,"\n").replace(/\n[ \t]+/g,"\n").replace(/\n{3,}/g,"\n\n").trim();
+}
 const raw=s=>String(s).trim().replace(/[{},]/g," ");
 const slug=s=>String(s).toLowerCase().normalize("NFKD").replace(/[^\w\s-]/g,"").trim().replace(/[\s_]+/g,"-").replace(/-+/g,"-").slice(0,40)||"article";
 let picked=new Set(), photos=[];   // photos: {file, ext, cap, credit, cover}
@@ -239,6 +269,7 @@ function buildTex(){
   if(k==="short") opt.push("  short,");
   if(k==="a4only") opt.push("  a4only,");
   if(v("fulltitle")) opt.push(`  fulltitle  = {${tex(v("fulltitle"))}},`);
+  if(v("fulltitle")&&$("bothtitles").checked) opt.push("  bothtitles,");
   if(v("author")) opt.push(`  author     = {${tex(v("author"))}},`);
   if(v("standfirst")) opt.push(`  standfirst = {${tex(v("standfirst"))}},`);
   const tg=[...picked]; if(v("newtag")) tg.push(raw(v("newtag")));
@@ -253,20 +284,20 @@ function buildTex(){
   if(v("where")) opt.push(`  where      = {${tex(v("where"))}},`);
   if(v("link")) opt.push(`  link       = {${v("link").replace(/([%#])/g,"\\$1")}},`);
   L.push("% ---- settings (see the README for what each one does) ----");
-  L.push(`\\begin{article}[\n${opt.join("\n")}\n]{${tex(v("title")||"Title")}}`,"");
+  L.push(`\\begin{article}${opt.length?`[\n${opt.join("\n")}\n]`:""}{${tex(v("title")||"Title")}}`,"");
   L.push("% ---- text: one paragraph per block, blank line between ----");
   const ps=paras(v("body")), rest=photos.map((p,i)=>i).filter(i=>i!==cover);
   const slides=k!=="short";
-  const box=()=>{if(v("boxtext")){L.push(`\\begin{infobox}${v("boxtitle")?`[${tex(v("boxtitle"))}]`:""}`);v("boxtext").split(/\n/).map(s=>s.trim()).filter(Boolean).forEach(s=>L.push(tex(s)+"\\par"));L.push("\\end{infobox}","")}};
+  const box=()=>{if(v("boxtext")){L.push(`\\begin{infobox}${v("boxtitle")?`[${tex(v("boxtitle"))}]`:""}`);v("boxtext").split(/\n/).map(s=>s.trim()).filter(Boolean).forEach(s=>L.push(texl(s)+"\\par"));L.push("\\end{infobox}","")}};
   ps.forEach((p,i)=>{
     const m=p.match(/^\[(newsletter|print|a4)[ -]only\]\s*/i);
-    L.push(m?`\\begin{a4only}\n${tex(p.slice(m[0].length))}\n\\end{a4only}`:tex(p),"");
+    L.push(m?`\\begin{a4only}\n${texl(p.slice(m[0].length))}\n\\end{a4only}`:texl(p),"");
     if(i===0&&v("quote")&&slides) L.push(`\\quoteslide${v("quoteby")?`[${tex(v("quoteby"))}]`:""}{${tex(v("quote"))}}`,"");
     if(i===Math.min(1,ps.length-1)&&slides) rest.forEach(r=>L.push(`\\imageslide${capOf(photos[r])}{${photoName(r)}}`,""));
   });
   if(!ps.length&&slides){ if(v("quote")) L.push(`\\quoteslide${v("quoteby")?`[${tex(v("quoteby"))}]`:""}{${tex(v("quote"))}}`,""); rest.forEach(r=>L.push(`\\imageslide${capOf(photos[r])}{${photoName(r)}}`,"")); }
   box();
-  if(v("igcaption")&&k!=="a4only") L.push("% ---- draft Instagram caption (not printed; goes into the alt-text draft) ----",`\\postcaption{${paras(v("igcaption")).map(tex).join("\\par\n  ")}}`,"");
+  if(v("igcaption")&&k!=="a4only") L.push("% ---- draft Instagram caption (not printed; goes into the alt-text draft) ----",`\\postcaption{${paras(nolinks(v("igcaption"))).map(tex).join("\\par\n  ")}}`,"");
   L.push("\\end{article}");
   return L.join("\n");
 }
@@ -277,15 +308,15 @@ function drawCard(){
   const k=radio("kind"), c=$("card");
   const st=radio("style"), tg=[...picked]; if(v("newtag")) tg.push(v("newtag"));
   const f=TAGS.find(x=>x[0]===tg[0]), col=f?f[1]:"#009999", dark=f&&f[2];
-  const ev=[v("when"),v("where")].filter(Boolean).join(" · ");
-  const lower=`${ev?`<div class="ev">${esc(ev)}</div>`:""}${k==="short"?`<div class="sf">${esc(paras(v("body"))[0]||"Your notice text appears here.")}</div>`:(v("fulltitle")?`<div class="sf"><b>${esc(v("fulltitle"))}</b></div>`:v("standfirst")?`<div class="sf">${esc(v("standfirst"))}</div>`:"")}${v("author")?`<div class="au">${esc(v("author"))}</div>`:""}<div class="pills">${pillHTML(tg)}</div><div class="swipe">${k==="short"?"LINK IN BIO":k==="a4only"?"Newsletter only, not posted":"SWIPE →"}</div>`;
+  const ev=v("where"), date=esc(v("when")||"Month Year");   // the event date replaces the issue date
+  const lower=`${ev?`<div class="ev">${esc(ev)}</div>`:""}${k==="short"?`<div class="sf">${esc(nolinks(paras(v("body"))[0]||"Your notice text appears here."))}</div>`:(v("fulltitle")&&$("bothtitles").checked?`<div class="sf"><b>${esc(v("fulltitle"))}</b></div>`:v("standfirst")?`<div class="sf">${esc(v("standfirst"))}</div>`:"")}${v("author")?`<div class="au">${esc(v("author"))}</div>`:""}<div class="pills">${pillHTML(tg)}</div><div class="swipe">${k==="short"?"LINK IN BIO":k==="a4only"?"Newsletter only, not posted":"SWIPE →"}</div>`;
   const ttl=esc(v("title")||"Your title");
   if(st==="block"){
-    c.innerHTML=`<div style="background:${col};color:${dark?"#232220":"#fff"};padding:7% 8%"><div class="grp">IOP High Energy<br>Particle Physics Group</div><div class="date" style="margin-top:12%">Month Year</div><div class="ttl">${ttl}</div></div><div style="height:5px;width:22%;background:#e42313;margin-left:8%"></div><div style="padding:6% 8%;display:flex;flex-direction:column;gap:6px;flex:1">${lower}</div>`;
+    c.innerHTML=`<div style="background:${col};color:${dark?"#232220":"#fff"};padding:7% 8%"><div class="grp">IOP High Energy<br>Particle Physics Group</div><div class="date" style="margin-top:12%">${date}</div><div class="ttl">${ttl}</div></div><div style="height:5px;width:22%;background:#e42313;margin-left:8%"></div><div style="padding:6% 8%;display:flex;flex-direction:column;gap:6px;flex:1">${lower}</div>`;
   }else{
     const edge=st==="frame"?`border:3px solid ${col};background:#fff`:st==="filled"?`background:#fff;box-shadow:0 0 0 14px ${col}`:"background:#fff";
     c.style.background=st==="filled"?col:"#fff";
-    c.innerHTML=`<div style="position:absolute;inset:${st==="minimal"?"0":"4% 5%"};${edge};padding:8% 8%;display:flex;flex-direction:column;gap:6px"><div class="grp">IOP High Energy<br>Particle Physics Group</div><div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:6px">${st==="minimal"?'<div style="height:4px;width:18%;background:#e42313"></div>':""}<div class="date" style="color:#e42313">Month Year</div><div class="ttl" style="color:#e42313">${ttl}</div>${lower.replace(/<div class="swipe">.*<\/div>$/,"")}</div><div class="swipe">${k==="short"?"LINK IN BIO":"SWIPE →"}</div></div>`;
+    c.innerHTML=`<div style="position:absolute;inset:${st==="minimal"?"0":"4% 5%"};${edge};padding:8% 8%;display:flex;flex-direction:column;gap:6px"><div class="grp">IOP High Energy<br>Particle Physics Group</div><div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:6px">${st==="minimal"?'<div style="height:4px;width:18%;background:#e42313"></div>':""}<div class="date" style="color:#e42313">${date}</div><div class="ttl" style="color:#e42313">${ttl}</div>${lower.replace(/<div class="swipe">.*<\/div>$/,"")}</div><div class="swipe">${k==="short"?"LINK IN BIO":"SWIPE →"}</div></div>`;
     return;
   }
   c.style.background="#fff";
@@ -298,8 +329,8 @@ function update(){
   document.querySelectorAll(".photo .name").forEach((el,i)=>{if(photos[i]) el.textContent=`${photos[i].file.name} → img/${photoName(i)}`});
   drawCard(); $("tex").textContent=buildTex(); save();
 }
-function save(){try{const s={kind:radio("kind"),style:radio("style"),imagepos:radio("imagepos"),titleblock:radio("titleblock"),picked:[...picked]};FIELDS.forEach(f=>s[f]=$(f).value);localStorage.setItem("hepp-form",JSON.stringify(s))}catch(e){}}
-function load(){try{const s=JSON.parse(localStorage.getItem("hepp-form")||"null");if(!s)return;FIELDS.forEach(f=>{if(s[f]!=null)$(f).value=s[f]});for(const n of["kind","style","imagepos","titleblock"]){const r=document.querySelector(`input[name=${n}][value=${s[n]}]`);if(r)r.checked=true}picked=new Set(s.picked||[])}catch(e){}
+function save(){try{const s={kind:radio("kind"),style:radio("style"),imagepos:radio("imagepos"),titleblock:radio("titleblock"),picked:[...picked],bothtitles:$("bothtitles").checked};FIELDS.forEach(f=>s[f]=$(f).value);localStorage.setItem("hepp-form",JSON.stringify(s))}catch(e){}}
+function load(){try{const s=JSON.parse(localStorage.getItem("hepp-form")||"null");if(!s)return;FIELDS.forEach(f=>{if(s[f]!=null)$(f).value=s[f]});for(const n of["kind","style","imagepos","titleblock"]){const r=document.querySelector(`input[name=${n}][value=${s[n]}]`);if(r)r.checked=true}picked=new Set(s.picked||[]);$("bothtitles").checked=!!s.bothtitles}catch(e){}
   if(!document.querySelector("input[name=kind]:checked")) document.querySelector("input[name=kind][value=article]").checked=true}
 
 $("tags").addEventListener("click",e=>{const b=e.target.closest(".tag");if(!b)return;const t=b.dataset.t;picked.has(t)?picked.delete(t):picked.add(t);b.setAttribute("aria-pressed",picked.has(t));update()});
@@ -315,6 +346,14 @@ $("files").addEventListener("change",e=>{
 });
 $("photos").addEventListener("input",e=>{const i=e.target.dataset.i;if(i==null||e.target.name==="cover")return;photos[i][e.target.dataset.k]=e.target.value;update()});
 $("photos").addEventListener("change",e=>{if(e.target.name==="cover"){photos.forEach((p,j)=>p.cover=j==e.target.dataset.i);update()}});
+// keep links when pasting formatted text into the main text or the box
+["body","boxtext"].forEach(id=>$(id).addEventListener("paste",e=>{
+  const h=e.clipboardData&&e.clipboardData.getData("text/html");
+  if(!h||!/<a\s[^>]*href/i.test(h))return;
+  e.preventDefault(); const t=$(id);
+  t.setRangeText(htmlToText(h),t.selectionStart,t.selectionEnd,"end");
+  t.dispatchEvent(new Event("input",{bubbles:true}));
+}));
 $("f").addEventListener("input",update);$("f").addEventListener("change",update);$("f").addEventListener("submit",e=>e.preventDefault());
 
 // ---- minimal .zip writer (files stored uncompressed; no libraries needed) ----
@@ -345,7 +384,7 @@ $("dlzip").addEventListener("click",async()=>{
   saveBlob(makeZip(files),`${name}.zip`);
   $("status").textContent=`Saved ${name}.zip${photos.length?` with ${photos.length} photo(s)`:""}. Upload it where the editor asked.`;
 });
-$("reset").addEventListener("click",()=>{FIELDS.forEach(f=>$(f).value="");picked=new Set();photos=[];document.querySelector("input[name=kind][value=article]").checked=true;document.querySelector("input[name=style][value=block]").checked=true;document.querySelector("input[name=imagepos][value=centre]").checked=true;document.querySelector("input[name=titleblock][value=bottom]").checked=true;$("tags").innerHTML=tagHTML();$("photos").innerHTML="";update();$("status").textContent="Cleared."});
+$("reset").addEventListener("click",()=>{FIELDS.forEach(f=>$(f).value="");$("bothtitles").checked=false;picked=new Set();photos=[];document.querySelector("input[name=kind][value=article]").checked=true;document.querySelector("input[name=style][value=block]").checked=true;document.querySelector("input[name=imagepos][value=centre]").checked=true;document.querySelector("input[name=titleblock][value=bottom]").checked=true;$("tags").innerHTML=tagHTML();$("photos").innerHTML="";update();$("status").textContent="Cleared."});
 
 load(); $("tags").innerHTML=tagHTML(); update();
 }

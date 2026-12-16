@@ -154,6 +154,14 @@ You don't need to type any LaTeX into the form. Quotation marks, dashes
 and special characters such as `%` and `&` are converted automatically
 when the file is made.
 
+**Links:** to link some words to a web page, either paste the text from
+Word or Google Docs (the links are kept), or type the words in square
+brackets followed by the address in round brackets:
+`see the [registration page](https://indico.cern.ch/event/12345/)`.
+In the newsletter the words "registration page" are a clickable link; on
+Instagram only the words show, because links in posts can't be clicked.
+This works in the main text and the box.
+
 ### The committee profile form
 
 `form/profile.html` works the same way, with questions for a committee
@@ -199,7 +207,8 @@ Pages for the repository (Settings → Pages) and the form will be at
 > colours are listed in both `hepp-newsletter.sty` (`\hepp@kc@...`) and
 > `form/profile.html` (`KINDS`); keep those in step too. The quotation-mark
 > and dash conversion is in both forms (`tex=` near the top of each
-> script); keep the two in step if you change it.
+> script); keep the two in step if you change it. Link handling
+> (`texl`, `htmlToText`) is only in `form/index.html`.
 
 ---
 
@@ -236,13 +245,14 @@ A second paragraph.
 | `standfirst` | A one-sentence summary under the title. |
 | `author` | The author line. Leave it out if there isn't one. |
 | `tags` | Coloured labels, chosen from the tag list. Put the list in `{ }`. |
-| `when`, `where` | Event date and place. Shown on the Instagram cover and in a box in the newsletter. |
+| `when`, `where` | Event date and place. On the Instagram cover the date replaces the issue's month and year at the top, and the place goes under the title. In the newsletter they go in a box. |
 | `link` | An event or Indico link. Appears in the newsletter only (links can't be clicked on Instagram). |
 | `image` | A photo file from `img/`. The Instagram cover becomes this photo with the title on a colour block; the newsletter shows it under the title. |
 | `imagepos` | For the cover photo: if it has to be cropped, keep the `top`, `centre` (default) or `bottom` part. |
 | `titleblock` | For the cover photo: put the colour block with the title at the `bottom` (default) or `top`. |
 | `imagealt` | A short description of the cover photo, used in the alt-text draft. |
-| `fulltitle` | For long titles: the newsletter uses this full title, Instagram uses the short one. |
+| `fulltitle` | For long titles: the newsletter uses this full title, Instagram uses the short one. Only one title is shown in each. |
+| `bothtitles` | With `fulltitle`: also show the full title under the short one on the Instagram cover (in place of the summary). |
 | `short` | Puts the whole Instagram post on **one slide**. For brief notices. |
 | `a4only` | No Instagram post at all (for example, the editorial or an obituary). |
 | `colour` | Normally each article gets the next colour automatically; this picks one, e.g. `colour = iopteal`. |
@@ -263,7 +273,9 @@ A second paragraph.
 **How Instagram slides are split:** the text is broken between paragraphs,
 so a paragraph is never cut in half unless it's longer than a whole slide.
 The text on each slide is centred vertically, and words aren't hyphenated.
-Footnotes and links are left out automatically. Aim for **at most about 20
+Footnotes are left out automatically, and a link written as
+`\href{https://...}{link text}` shows only its link text (it is clickable in
+the newsletter). Aim for **at most about 20
 slides** per post; use `a4only` to trim long articles.
 
 ---
